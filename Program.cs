@@ -1,8 +1,27 @@
+using delibackend.Configurations;
+using delibackend.model;
+using delibackend.services;
+using Microsoft.Extensions.Options;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
+
+builder.Services.AddOptions<MapBoxApiSetting>()
+.Bind(builder.Configuration.GetSection(MapBoxApiSetting.SectionName))
+.Validate(settings => !String.IsNullOrEmpty(settings.Accesstoken),"Invalid Mapbox api access token!")
+.ValidateOnStart();
+
+builder.Services.AddHttpClient<ILocationCoordinatorService,LocationCoordinatorService>((serviceProvider, client) =>
+{
+    var settings = serviceProvider.GetRequiredService<IOptions<MapBoxApiSetting>>().Value;
+
+    client.BaseAddress = new Uri(settings.Url);
+});
+
+// builder.Services.AddScoped<ILocationCoordinatorService, LocationCoordinatorService>();
 
 var app = builder.Build();
 
@@ -13,6 +32,12 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapPost("/calculate",async (Delivery request, ILocationCoordinatorService service) => {
+    var result = await service.CalculateDrivingDistance(request);
+
+    return Results.Ok(result);
+});
 
 var summaries = new[]
 {
