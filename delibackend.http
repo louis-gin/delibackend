@@ -1,0 +1,6 @@
+@delibackend_HostAddress = http://localhost:5217
+
+GET {{delibackend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
