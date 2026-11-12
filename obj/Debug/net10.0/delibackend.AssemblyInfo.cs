@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("delibackend")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+91ca5c4de2a1209289a89301b5754b8b93cc319a")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+98e4630ea36f0ce4e153b8ecc6247521c1652e62")]
 [assembly: System.Reflection.AssemblyProductAttribute("delibackend")]
 [assembly: System.Reflection.AssemblyTitleAttribute("delibackend")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

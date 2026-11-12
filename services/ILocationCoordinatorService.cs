@@ -4,5 +4,5 @@ namespace delibackend.services;
 
 public interface ILocationCoordinatorService
 {
-    Task<String> CalculateDrivingDistance(Delivery delivery);
+    Task<MapBoxApiResponse?> CalculateDrivingDistance(Delivery delivery);
 }

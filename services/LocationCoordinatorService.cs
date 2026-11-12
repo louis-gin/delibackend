@@ -14,7 +14,7 @@ public class LocationCoordinatorService : ILocationCoordinatorService
         mapBoxApiSetting = options.Value;
         _httpClient = httpClient;
     }
-    public async Task<string> CalculateDrivingDistance(Delivery delivery)
+    public async Task<MapBoxApiResponse?> CalculateDrivingDistance(Delivery delivery)
     {
         string coordinates = $"{delivery.pickupLocation.longitude},{delivery.pickupLocation.latitude};{delivery.destinationLocation.longitude},{delivery.destinationLocation.latitude}";
         
@@ -30,12 +30,9 @@ public class LocationCoordinatorService : ILocationCoordinatorService
             throw new HttpRequestException($"Fail to calculate driving distance : {response.StatusCode}");
         }
 
-        await using var stream = await response.Content.ReadAsStreamAsync();
-
-        using var json = await JsonDocument.ParseAsync(stream);
-
-        var routes = json.RootElement.ToString();
+        var data = await response.Content
+            .ReadFromJsonAsync<MapBoxApiResponse>();
         
-        return routes;
+        return data;
     }
 }

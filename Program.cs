@@ -36,7 +36,7 @@ app.UseHttpsRedirection();
 app.MapPost("/calculate",async (Delivery request, ILocationCoordinatorService service) => {
     var result = await service.CalculateDrivingDistance(request);
 
-    return Results.Ok(result);
+    return Results.Json(result);
 });
 
 var summaries = new[]
