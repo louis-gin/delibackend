@@ -16,7 +16,7 @@ public class LocationCoordinatorService : ILocationCoordinatorService
     }
     public async Task<MapBoxApiResponse?> CalculateDrivingDistance(Delivery delivery)
     {
-        string coordinates = $"{delivery.pickupLocation.longitude},{delivery.pickupLocation.latitude};{delivery.destinationLocation.longitude},{delivery.destinationLocation.latitude}";
+        string coordinates = $"{delivery.pickupLocation.longitude},{delivery.pickupLocation.latitude};{delivery.deliveryLocation.longitude},{delivery.deliveryLocation.latitude}";
         
         var url = 
             $"directions/v5/mapbox/driving/{coordinates}"+
