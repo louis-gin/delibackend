@@ -31,6 +31,7 @@ builder.Services.AddDbContext<AppDBContext>(options =>
 );
 
 // builder.Services.AddScoped<ILocationCoordinatorService, LocationCoordinatorService>();
+builder.Services.AddHostedService<DeliverySearchWorker>();
 
 var app = builder.Build();
 

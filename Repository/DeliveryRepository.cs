@@ -46,6 +46,26 @@ public class DeliveryRepository : IDeliveryRepository
         
     }
 
+    public async Task<DeliveryTable?> EditDeliveryOrder(Delivery delivery)
+    {
+        var item = await _appDbContext.Delvieries.FirstOrDefaultAsync(w => w.OrderId == delivery.orderId);
+
+        if(item != null){
+        item.OrderStatus = (int)delivery.status;
+        item.UpdatedAt = DateTime.UtcNow;
+
+         _appDbContext.Delvieries.Update(item);
+
+         if(await _appDbContext.SaveChangesAsync() > 0)
+        {
+            return item;
+        }
+
+        }
+
+        return item;
+    }
+
     public async Task<DeliveryTable?> GetDelivery(string orderId)
     {
         DeliveryTable? delivery = await _appDbContext.Delvieries.FirstOrDefaultAsync(

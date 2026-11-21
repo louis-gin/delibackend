@@ -165,4 +165,29 @@ public class DeliveryService : IDeliveryService
 
         return response;
     }
+
+    public async Task StartPendingSearchesAsync(CancellationToken cancellationToken)
+    {
+        var result = await _deliveryRepository.GetDeliveryWithStatus(1);
+
+        if(result != null && result.Count > 0)
+        {
+            var item = result.First();
+
+            if(item != null)
+            {
+                Delivery delivery = new
+                (
+                    orderId: item.OrderId,
+                    deliveryInstruction: null,
+                    pickupLocation: null,
+                    deliveryLocation: null,
+                    status: DeliveryStatus.DriverSearching,
+                    Package: null
+                );
+
+                var editResult = await _deliveryRepository.EditDeliveryOrder(delivery);
+            }
+        }
+    }
 }
