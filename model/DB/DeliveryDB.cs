@@ -1,0 +1,29 @@
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+
+namespace delibackend.model.DB;
+
+[Table("delivery_table")]
+public class DeliveryTable
+{
+    [Key]
+    public int Id {get;set;}
+    public string? OrderId {get;set;}
+    public int OrderStatus {get;set;}
+    public double PickupLatitude {get;set;}
+    public double PickupLongitude {get;set;}
+    public string? PickupAddress {get;set;}
+    public string? PickupPhoneNumber {get;set;}
+     public double DestinationLatitude {get;set;}
+    public double DestinationLongitude {get;set;}
+    public string? DestinationAddress {get;set;}
+    public string? DestinationPhoneNumber {get;set;}
+    public string? deliveryInstruction {get;set;}
+     public int PackageType {get;set;}
+    public int PackageWeight {get;set;}
+    public int Length {get;set;}
+    public int Width {get;set;}
+    public int Height {get;set;}
+    public DateTime? CreatedAt {get;set;}
+    public DateTime? UpdatedAt {get;set;}
+}

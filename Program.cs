@@ -1,6 +1,8 @@
 using delibackend.Configurations;
 using delibackend.model;
+using delibackend.Repository;
 using delibackend.services;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -20,6 +22,13 @@ builder.Services.AddHttpClient<ILocationCoordinatorService,LocationCoordinatorSe
 
     client.BaseAddress = new Uri(settings.Url);
 });
+
+builder.Services.AddScoped<IDeliveryService,DeliveryService>();
+builder.Services.AddScoped<IDeliveryRepository,DeliveryRepository>();
+
+builder.Services.AddDbContext<AppDBContext>(options => 
+  options.UseNpgsql(builder.Configuration.GetConnectionString("Defaultconnection"))
+);
 
 // builder.Services.AddScoped<ILocationCoordinatorService, LocationCoordinatorService>();
 
@@ -90,41 +99,25 @@ app.MapPost("/calculate",async (Delivery request, ILocationCoordinatorService se
     return Results.Json(result);
 });
 
-app.MapGet("/deliveries/{orderId}",(string orderId) =>
+app.MapPost("/delivery", async (Delivery request,IDeliveryService service) =>
 {
-    var data =sampleData.FirstOrDefault(w => w.orderId == orderId);
+  var result = await service.PlaceDeliveryOrder(request);
+
+  return Results.Json(result);
+});
+
+app.MapGet("/delivery/{orderId}",async (string orderId,IDeliveryService service) =>
+{
+    var data = await service.GetDeliveryOrder(orderId);
     return Results.Json(data);
 });
 
-app.MapGet("/deliveries",async() =>
+app.MapGet("/delivery",async(IDeliveryService service) =>
 {
-  
-   return Results.Json(sampleData); 
+  var data = await service.GetDeliveriesWithStatus(DeliveryStatus.Orderplaced);
+   return Results.Json(data); 
 });
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
 
-app.MapGet("/weatherforecast", () =>
-{
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
 
 app.Run();
 
-
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}

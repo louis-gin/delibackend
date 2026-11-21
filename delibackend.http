@@ -1,6 +1,43 @@
-@delibackend_HostAddress = http://localhost:5217
+@delibackend_HostAddress = http://192.168.100.34:5010
 
-GET {{delibackend_HostAddress}}/weatherforecast/
+GET {{delibackend_HostAddress}}/delivery/3c679dc954
+Accept: application/json
+
+###
+
+POST {{delibackend_HostAddress}}/delivery
+Content-Type: application/json
+Accept: application/json
+
+{
+    "deliveryInstruction": "deliveryInstruction",
+    "deliveryLocation": {
+      "address": "Thu Nandar St",
+      "phoneNumber": "12345",
+      "latitude": 16.825395244231377,
+      "longitude": 96.19209492497447
+    },
+    "pickupLocation": {
+      "address": "Bo Min Yaung St",
+      "phoneNumber": "34445",
+      "latitude": 16.869676066499864,
+      "longitude": 96.18605571736485
+    },
+    "status": 1,
+    "Package": {
+      "PackageType": 1,
+      "PackageWeight": 3,
+      "PackageDimension": {
+        "Length": 1, 
+        "Width": 2,
+        "Height": 3
+      }
+    }
+}
+
+###
+
+GET {{delibackend_HostAddress}}/delivery
 Accept: application/json
 
 ###

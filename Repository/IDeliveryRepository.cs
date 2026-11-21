@@ -1,0 +1,11 @@
+using delibackend.model;
+using delibackend.model.DB;
+
+namespace delibackend.Repository;
+
+public interface IDeliveryRepository
+{
+    Task<DeliveryTable?> CreateDeliveryOrder(Delivery delivery);
+    Task<DeliveryTable?> GetDelivery(string orderId);
+    Task<List<DeliveryTable>?> GetDeliveryWithStatus(int deliveryStatus);
+}
