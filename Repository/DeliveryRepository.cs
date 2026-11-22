@@ -11,6 +11,13 @@ public class DeliveryRepository : IDeliveryRepository
     {
         _appDbContext = appDBContext;
     }
+
+    public async Task<bool?> CheckDeliveryOfferExist(int orderId,CancellationToken cancellationToken)
+    {
+        return await _appDbContext.DriverOffers
+                .AnyAsync(w => w.DeliveryId == orderId && w.OfferStatus == OfferStatus.Pending,cancellationToken);
+    }
+
     public async Task<DeliveryTable?> CreateDeliveryOrder(Delivery delivery)
     {
         DeliveryTable deliveryData = new()

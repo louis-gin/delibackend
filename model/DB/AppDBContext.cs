@@ -1,3 +1,4 @@
+using delibackend.Migrations;
 using delibackend.model;
 using delibackend.model.DB;
 using Microsoft.EntityFrameworkCore;
@@ -41,6 +42,28 @@ public class AppDBContext(DbContextOptions<AppDBContext> options) : DbContext(op
         modelBuilder.Entity<DriverOfferTable>()
             .Property(d => d.OfferStatus)
             .HasConversion<string>();
+
+            modelBuilder.Entity<UserTable>()
+                .HasData(
+                    new UserTable
+                    {
+                        Email ="mymail@gamil.com",
+                        PhoneNumber="123123",
+                        UserId=1,
+                        UserName="Aung Aung",
+                        
+                    }
+                );
+
+            modelBuilder.Entity<DriverTable>()
+                .HasData(
+                    new DriverTable
+                    {
+                        IsAvailable = true,
+                        DriverId =1,
+                        UserId = 1
+                    }
+                );
     }
 
 }

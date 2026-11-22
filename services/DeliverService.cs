@@ -7,10 +7,12 @@ namespace delibackend.services;
 public class DeliveryService : IDeliveryService
 {
     private readonly IDeliveryRepository _deliveryRepository;
+    private readonly IDriverRepository _driverRepository;
 
-    public DeliveryService(IDeliveryRepository deliveryRepository)
+    public DeliveryService(IDeliveryRepository deliveryRepository,IDriverRepository driverRepository)
     {
         _deliveryRepository = deliveryRepository;
+        _driverRepository = driverRepository;
     }
 
     public async Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus)
@@ -129,6 +131,48 @@ public class DeliveryService : IDeliveryService
         }
 
         return response;
+    }
+
+    public async Task MatchDriverAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var searchingDriverDeliveries = await _deliveryRepository.GetDeliveryWithStatus(DeliveryStatus.SearchingDriver);
+
+            if(searchingDriverDeliveries == null || searchingDriverDeliveries.Count < 0) return;
+
+            foreach (DeliveryTable item in searchingDriverDeliveries)
+            {
+                if(item == null || item.OrderId ==null)return;
+            DeliveryTable? data = await _deliveryRepository.GetDelivery(item.OrderId);
+
+            if(data == null || data.OrderStatus != DeliveryStatus.SearchingDriver) return;
+
+            var isOfferExist = await _deliveryRepository.CheckDeliveryOfferExist(data.Id,cancellationToken);
+
+            if(isOfferExist ?? false) return;
+
+            var isDeliverExit = await _driverRepository.GetAvailableDriversToOffer(data.Id);
+
+            if(isDeliverExit == null) return;
+
+            var driverOffer = new DriverOfferTable
+            {
+                DriverId = isDeliverExit.DriverId,
+                DeliveryId = data.Id,
+                ExpireAt = DateTime.UtcNow,
+                OfferStatus = OfferStatus.Pending
+            };
+
+            await _driverRepository.CreateDriverOffer(driverOffer);
+            }
+
+            
+        }
+        catch(Exception e)
+        {
+            
+        }
     }
 
     public async Task<Response?> PlaceDeliveryOrder(Delivery delivery)

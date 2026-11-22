@@ -132,6 +132,9 @@ namespace delibackend.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("DriverId"));
 
+                    b.Property<bool>("IsAvailable")
+                        .HasColumnType("boolean");
+
                     b.Property<double?>("Latitude")
                         .HasColumnType("double precision");
 
@@ -150,6 +153,14 @@ namespace delibackend.Migrations
                         .IsUnique();
 
                     b.ToTable("driver_table");
+
+                    b.HasData(
+                        new
+                        {
+                            DriverId = 1,
+                            IsAvailable = true,
+                            UserId = 1
+                        });
                 });
 
             modelBuilder.Entity("delibackend.model.DB.UserTable", b =>
@@ -175,6 +186,15 @@ namespace delibackend.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("user_table");
+
+                    b.HasData(
+                        new
+                        {
+                            UserId = 1,
+                            Email = "mymail@gamil.com",
+                            PhoneNumber = "123123",
+                            UserName = "Aung Aung"
+                        });
                 });
 
             modelBuilder.Entity("delibackend.model.DB.DeliveryTable", b =>

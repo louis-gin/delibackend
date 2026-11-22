@@ -9,4 +9,5 @@ public interface IDeliveryService
     Task<Response?> GetDeliveryOrder(string orderId);
     Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus);
     Task StartPendingSearchesAsync(CancellationToken cancellationToken);
+    Task MatchDriverAsync(CancellationToken cancellationToken);
 }

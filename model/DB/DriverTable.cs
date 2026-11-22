@@ -12,6 +12,7 @@ public class DriverTable
     public UserTable User {get;set;} =null!;
     public double? Latitude {get;set;}
     public double? Longitude {get;set;}
+    public bool IsAvailable {get;set;}
     public DateTime? LocationUpdatedAt {get;set;}
     public ICollection<DeliveryTable> Deliveries {get;set;} = [];
     public ICollection<DriverOfferTable> DriverOffers {get;set;} = [];
