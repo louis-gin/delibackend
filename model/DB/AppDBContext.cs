@@ -1,3 +1,4 @@
+using delibackend.model;
 using delibackend.model.DB;
 using Microsoft.EntityFrameworkCore;
 
@@ -5,4 +6,41 @@ public class AppDBContext(DbContextOptions<AppDBContext> options) : DbContext(op
 {
     
     public DbSet<DeliveryTable> Delvieries => Set<DeliveryTable>();
+    public DbSet<UserTable> Users => Set<UserTable>();
+    public DbSet<DriverTable> Drivers => Set<DriverTable>();
+    public DbSet<DriverOfferTable> DriverOffers => Set<DriverOfferTable>();
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+      
+
+     modelBuilder.Entity<DriverTable>()
+            .HasOne(d => d.User)
+            .WithOne(u => u.Driver)
+            .HasForeignKey<DriverTable>(d => d.UserId);
+
+        modelBuilder.Entity<DeliveryTable>()
+            .HasOne(d => d.Driver)
+            .WithMany(o => o.Deliveries)
+            .HasForeignKey(o => o.DriverId);
+
+        modelBuilder.Entity<DriverOfferTable>()
+            .HasOne(o => o.Delivery)
+            .WithMany(d => d.DriverOffers)
+            .HasForeignKey(o => o.DeliveryId);
+
+        modelBuilder.Entity<DriverOfferTable>()
+            .HasOne(o => o.Driver)
+            .WithMany(d => d.DriverOffers)
+            .HasForeignKey(o => o.DriverId);
+
+        modelBuilder.Entity<DeliveryTable>()
+            .Property(d => d.OrderStatus)
+            .HasConversion<string>();
+
+        modelBuilder.Entity<DriverOfferTable>()
+            .Property(d => d.OfferStatus)
+            .HasConversion<string>();
+    }
+
 }

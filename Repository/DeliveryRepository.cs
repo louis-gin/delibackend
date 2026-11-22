@@ -28,7 +28,7 @@ public class DeliveryRepository : IDeliveryRepository
             deliveryInstruction = delivery.deliveryInstruction,
             Height = delivery.Package.PackageDimension.Height,
             Length = delivery.Package.PackageDimension.Length,
-            OrderStatus = 1,
+            OrderStatus = DeliveryStatus.PlacedOrder,
             PackageType = delivery.Package.PackageType,
             PackageWeight = delivery.Package.PackageWeight,
             Width = delivery.Package.PackageDimension.Width,
@@ -50,8 +50,8 @@ public class DeliveryRepository : IDeliveryRepository
     {
         var item = await _appDbContext.Delvieries.FirstOrDefaultAsync(w => w.OrderId == delivery.orderId);
 
-        if(item != null){
-        item.OrderStatus = (int)delivery.status;
+        if(item != null && delivery.status != null){
+        item.OrderStatus = (DeliveryStatus)delivery.status;
         item.UpdatedAt = DateTime.UtcNow;
 
          _appDbContext.Delvieries.Update(item);
@@ -75,7 +75,7 @@ public class DeliveryRepository : IDeliveryRepository
         return delivery;
     }
 
-    public async Task<List<DeliveryTable>?> GetDeliveryWithStatus(int deliveryStatus)
+    public async Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus)
     {
         List<DeliveryTable>? deliveries = await _appDbContext.Delvieries.Where(w => w.OrderStatus == deliveryStatus).ToListAsync();
 

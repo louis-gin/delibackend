@@ -1,5 +1,6 @@
 using delibackend.Configurations;
 using delibackend.model;
+using delibackend.model.DB;
 using delibackend.Repository;
 using delibackend.services;
 using Microsoft.EntityFrameworkCore;
@@ -36,54 +37,54 @@ builder.Services.AddHostedService<DeliverySearchWorker>();
 var app = builder.Build();
 
   
-    // 38.90727170823428, -77.03668257028977
-List < Delivery> sampleData = [
-    // Delivery()
-  new Delivery(
-    orderId: "434567",
-    deliveryInstruction: "deliveryInstruction",
-    deliveryLocation: new Location(
-      address: "Thu Nandar St",
-      phoneNumber: "12345",
-      latitude: 16.825395244231377,
-      longitude: 96.19209492497447
-    ),
-    pickupLocation: new Location(
-      address: "Bo Min Yaung St",
-      phoneNumber: "34445",
-      latitude: 16.869676066499864,
-      longitude: 96.18605571736485
-    ),
-    status: DeliveryStatus.Orderplaced,
-    Package: new Package(
-      PackageType: 1,
-      PackageWeight: 3,
-      PackageDimension: new Dimension(Length: 1, Width: 2, Height: 3)
-    )
-  ),
-  new Delivery(
-    orderId: "434566",
-    deliveryInstruction: "test delivery instruction",
-    deliveryLocation: new Location(
-      address: "Big Bear Cafe",
-      phoneNumber: "12345",
-      latitude: 38.90779692955027,
-      longitude: -77.01271014389579
-    ),
-    pickupLocation: new Location(
-      address: "The Glenwood Cemetry",
-      phoneNumber: "34445",
-      latitude: 38.92061462633483,
-      longitude: -77.0066061839505
-    ),
-    status: DeliveryStatus.Orderplaced,
-    Package: new Package(
-      PackageType: 1,
-      PackageWeight: 3,
-      PackageDimension: new Dimension(Length: 1, Width: 2, Height: 3)
-    )
-  ),
-];
+//     // 38.90727170823428, -77.03668257028977
+// List < Delivery> sampleData = [
+//     // Delivery()
+//   new Delivery(
+//     orderId: "434567",
+//     deliveryInstruction: "deliveryInstruction",
+//     deliveryLocation: new Location(
+//       address: "Thu Nandar St",
+//       phoneNumber: "12345",
+//       latitude: 16.825395244231377,
+//       longitude: 96.19209492497447
+//     ),
+//     pickupLocation: new Location(
+//       address: "Bo Min Yaung St",
+//       phoneNumber: "34445",
+//       latitude: 16.869676066499864,
+//       longitude: 96.18605571736485
+//     ),
+//     status: DeliveryStatus.Orderplaced,
+//     Package: new Package(
+//       PackageType: 1,
+//       PackageWeight: 3,
+//       PackageDimension: new Dimension(Length: 1, Width: 2, Height: 3)
+//     )
+//   ),
+//   new Delivery(
+//     orderId: "434566",
+//     deliveryInstruction: "test delivery instruction",
+//     deliveryLocation: new Location(
+//       address: "Big Bear Cafe",
+//       phoneNumber: "12345",
+//       latitude: 38.90779692955027,
+//       longitude: -77.01271014389579
+//     ),
+//     pickupLocation: new Location(
+//       address: "The Glenwood Cemetry",
+//       phoneNumber: "34445",
+//       latitude: 38.92061462633483,
+//       longitude: -77.0066061839505
+//     ),
+//     status: DeliveryStatus.Orderplaced,
+//     Package: new Package(
+//       PackageType: 1,
+//       PackageWeight: 3,
+//       PackageDimension: new Dimension(Length: 1, Width: 2, Height: 3)
+//     )
+//   ),
+// ];
 
 
 // Configure the HTTP request pipeline.
@@ -115,7 +116,7 @@ app.MapGet("/delivery/{orderId}",async (string orderId,IDeliveryService service)
 
 app.MapGet("/delivery",async(IDeliveryService service) =>
 {
-  var data = await service.GetDeliveriesWithStatus(DeliveryStatus.Orderplaced);
+  var data = await service.GetDeliveriesWithStatus(DeliveryStatus.PlacedOrder);
    return Results.Json(data); 
 });
 

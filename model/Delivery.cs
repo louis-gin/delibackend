@@ -1,3 +1,5 @@
+using delibackend.model.DB;
+
 namespace delibackend.model;
 
 public sealed record Location(double latitude,double longitude,string address, string phoneNumber);
@@ -10,10 +12,6 @@ public sealed record Delivery(
     DeliveryStatus? status,
     Package? Package);
 
-public enum DeliveryStatus{
-    Orderplaced = 1,
-    DriverSearching = 2
-    };
 
 public sealed record Package(
     int PackageType,

@@ -9,7 +9,7 @@ public class DeliveryTable
     [Key]
     public int Id {get;set;}
     public string? OrderId {get;set;}
-    public int OrderStatus {get;set;}
+    public DeliveryStatus OrderStatus {get;set;}
     public double PickupLatitude {get;set;}
     public double PickupLongitude {get;set;}
     public string? PickupAddress {get;set;}
@@ -24,6 +24,20 @@ public class DeliveryTable
     public int Length {get;set;}
     public int Width {get;set;}
     public int Height {get;set;}
+    public int? DriverId {get;set;}
+    public DriverTable? Driver {get;set;}
     public DateTime? CreatedAt {get;set;}
     public DateTime? UpdatedAt {get;set;}
+    public ICollection<DriverOfferTable> DriverOffers {get;set;} = [];
+}
+
+public enum DeliveryStatus
+{
+    PlacedOrder,
+    SearchingDriver,
+    Assigned,
+    PickedUp,
+    InTransit,
+    Delivered,
+    Cancelled
 }

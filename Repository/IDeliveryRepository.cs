@@ -8,5 +8,5 @@ public interface IDeliveryRepository
     Task<DeliveryTable?> CreateDeliveryOrder(Delivery delivery);
     Task<DeliveryTable?> EditDeliveryOrder(Delivery delivery);
     Task<DeliveryTable?> GetDelivery(string orderId);
-    Task<List<DeliveryTable>?> GetDeliveryWithStatus(int deliveryStatus);
+    Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus);
 }

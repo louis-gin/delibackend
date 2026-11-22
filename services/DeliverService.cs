@@ -1,4 +1,5 @@
 using delibackend.model;
+using delibackend.model.DB;
 using delibackend.Repository;
 
 namespace delibackend.services;
@@ -18,7 +19,7 @@ public class DeliveryService : IDeliveryService
 
         try
         {
-            var deliveries = await _deliveryRepository.GetDeliveryWithStatus((int)deliveryStatus);
+            var deliveries = await _deliveryRepository.GetDeliveryWithStatus(deliveryStatus);
 
             response = new Response
                 {
@@ -168,7 +169,7 @@ public class DeliveryService : IDeliveryService
 
     public async Task StartPendingSearchesAsync(CancellationToken cancellationToken)
     {
-        var result = await _deliveryRepository.GetDeliveryWithStatus(1);
+        var result = await _deliveryRepository.GetDeliveryWithStatus(DeliveryStatus.PlacedOrder);
 
         if(result != null && result.Count > 0)
         {
@@ -182,7 +183,7 @@ public class DeliveryService : IDeliveryService
                     deliveryInstruction: null,
                     pickupLocation: null,
                     deliveryLocation: null,
-                    status: DeliveryStatus.DriverSearching,
+                    status: DeliveryStatus.SearchingDriver,
                     Package: null
                 );
 

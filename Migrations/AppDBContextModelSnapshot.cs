@@ -44,6 +44,9 @@ namespace delibackend.Migrations
                     b.Property<string>("DestinationPhoneNumber")
                         .HasColumnType("text");
 
+                    b.Property<int?>("DriverId")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Height")
                         .HasColumnType("integer");
 
@@ -53,8 +56,9 @@ namespace delibackend.Migrations
                     b.Property<string>("OrderId")
                         .HasColumnType("text");
 
-                    b.Property<int>("OrderStatus")
-                        .HasColumnType("integer");
+                    b.Property<string>("OrderStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
 
                     b.Property<int>("PackageType")
                         .HasColumnType("integer");
@@ -85,7 +89,148 @@ namespace delibackend.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("DriverId");
+
                     b.ToTable("delivery_table");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.DriverOfferTable", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DeliveryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("DriverId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ExpireAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("OfferStatus")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeliveryId");
+
+                    b.HasIndex("DriverId");
+
+                    b.ToTable("driver_offer_table");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.DriverTable", b =>
+                {
+                    b.Property<int>("DriverId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("DriverId"));
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<DateTime?>("LocationUpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("double precision");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("DriverId");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("driver_table");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.UserTable", b =>
+                {
+                    b.Property<int>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("UserId"));
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("user_table");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.DeliveryTable", b =>
+                {
+                    b.HasOne("delibackend.model.DB.DriverTable", "Driver")
+                        .WithMany("Deliveries")
+                        .HasForeignKey("DriverId");
+
+                    b.Navigation("Driver");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.DriverOfferTable", b =>
+                {
+                    b.HasOne("delibackend.model.DB.DeliveryTable", "Delivery")
+                        .WithMany("DriverOffers")
+                        .HasForeignKey("DeliveryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("delibackend.model.DB.DriverTable", "Driver")
+                        .WithMany("DriverOffers")
+                        .HasForeignKey("DriverId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Delivery");
+
+                    b.Navigation("Driver");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.DriverTable", b =>
+                {
+                    b.HasOne("delibackend.model.DB.UserTable", "User")
+                        .WithOne("Driver")
+                        .HasForeignKey("delibackend.model.DB.DriverTable", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.DeliveryTable", b =>
+                {
+                    b.Navigation("DriverOffers");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.DriverTable", b =>
+                {
+                    b.Navigation("Deliveries");
+
+                    b.Navigation("DriverOffers");
+                });
+
+            modelBuilder.Entity("delibackend.model.DB.UserTable", b =>
+                {
+                    b.Navigation("Driver");
                 });
 #pragma warning restore 612, 618
         }
