@@ -1,6 +1,6 @@
 @delibackend_HostAddress = http://192.168.100.34:5010
 
-GET {{delibackend_HostAddress}}/delivery/3c679dc954
+GET {{delibackend_HostAddress}}/delivery/7cce21cbfe
 Accept: application/json
 
 ###

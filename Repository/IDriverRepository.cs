@@ -5,5 +5,5 @@ namespace delibackend.Repository;
 public interface IDriverRepository
 {
     Task<DriverTable?> GetAvailableDriversToOffer(int deliveryId);
-    Task<bool> CreateDriverOffer(DriverOfferTable driverOfferTable);
+    Task<bool> CreateDriverOffer(DriverOfferTable driverOfferTable,OutBoxMessageTable message);
 }

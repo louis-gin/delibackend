@@ -1,6 +1,9 @@
+using System.Text.Json;
 using delibackend.model;
 using delibackend.model.DB;
 using delibackend.Repository;
+using delibackend.services.Hubs;
+using Microsoft.AspNetCore.SignalR;
 
 namespace delibackend.services;
 
@@ -8,11 +11,14 @@ public class DeliveryService : IDeliveryService
 {
     private readonly IDeliveryRepository _deliveryRepository;
     private readonly IDriverRepository _driverRepository;
+    private readonly IHubContext<NotificationHub> _notificationHub;
 
-    public DeliveryService(IDeliveryRepository deliveryRepository,IDriverRepository driverRepository)
+    public DeliveryService(IDeliveryRepository deliveryRepository,IDriverRepository driverRepository,
+    IHubContext<NotificationHub> hubContext)
     {
         _deliveryRepository = deliveryRepository;
         _driverRepository = driverRepository;
+        _notificationHub = hubContext;
     }
 
     public async Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus)
@@ -164,7 +170,45 @@ public class DeliveryService : IDeliveryService
                 OfferStatus = OfferStatus.Pending
             };
 
-            await _driverRepository.CreateDriverOffer(driverOffer);
+            var message = new OutBoxMessageTable
+            {
+                DriverId = isDeliverExit.DriverId,
+                OfferId = data.Id,
+                EventType = "DeliveryOfferCreated",
+                CreatedAt = DateTime.UtcNow,
+                Payload = JsonSerializer.Serialize(new Delivery
+                (
+                    orderId: data.OrderId,
+                    status: data.OrderStatus,
+                    Package: new Package(
+                        PackageDimension: new Dimension(
+                            Length: data.Length,
+                            Width: data.Width,
+                            Height: data.Height
+                        ),
+                        PackageType: data.PackageType,
+                        PackageWeight: data.PackageWeight
+                    ),
+                    pickupLocation: new Location
+                    (
+                        latitude: data.PickupLatitude,
+                        longitude: data.PickupLongitude,
+                        address: data.PickupAddress,
+                        phoneNumber: data.PickupPhoneNumber
+                    ),
+                    deliveryLocation: new Location
+                    (
+                        latitude: data.DestinationLatitude,
+                        longitude: data.DestinationLongitude,
+                        address: data.DestinationAddress,
+                        phoneNumber: data.DestinationPhoneNumber
+                    ),
+                    deliveryInstruction: data.deliveryInstruction
+                )
+                )
+            };
+
+            await _driverRepository.CreateDriverOffer(driverOffer,message);
             }
 
             
@@ -172,6 +216,27 @@ public class DeliveryService : IDeliveryService
         catch(Exception e)
         {
             
+        }
+    }
+
+    public async Task NotifyDriverOffer(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var messages = await _deliveryRepository.GetDriverOfferWithStatus(OutBoxStatus.Pending);
+
+            if(messages == null || messages.Count <0)return;
+
+            foreach(var message in messages)
+            {
+                // await _notificationHub.Clients.All.SendAsync("SendMessage",message.DriverId,message.Payload);
+                await _notificationHub.Clients.User(message.DriverId.ToString())
+                        .SendAsync("SendDriverMessage",message.DriverId.ToString(),message.Payload);
+            }
+        }
+        catch(Exception e)
+        {
+            Console.WriteLine($"Notify Driver Offer got exception :: {e.Message}");
         }
     }
 

@@ -12,9 +12,10 @@ public class DriverRepository : IDriverRepository
         _appdbcontext = appDBContext;
     }
 
-    public async Task<bool> CreateDriverOffer(DriverOfferTable driverOfferTable)
+    public async Task<bool> CreateDriverOffer(DriverOfferTable driverOfferTable,OutBoxMessageTable message)
     {
         _appdbcontext.DriverOffers.Add(driverOfferTable);
+        _appdbcontext.OutBoxMessages.Add(message);
 
         return await _appdbcontext.SaveChangesAsync() > 0;
     }

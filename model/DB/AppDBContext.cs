@@ -10,6 +10,7 @@ public class AppDBContext(DbContextOptions<AppDBContext> options) : DbContext(op
     public DbSet<UserTable> Users => Set<UserTable>();
     public DbSet<DriverTable> Drivers => Set<DriverTable>();
     public DbSet<DriverOfferTable> DriverOffers => Set<DriverOfferTable>();
+    public DbSet<OutBoxMessageTable> OutBoxMessages => Set<OutBoxMessageTable>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -43,6 +44,13 @@ public class AppDBContext(DbContextOptions<AppDBContext> options) : DbContext(op
             .Property(d => d.OfferStatus)
             .HasConversion<string>();
 
+        modelBuilder.Entity<OutBoxMessageTable>(entity =>
+        {
+            entity.Property(x => x.Status).HasConversion<string>();
+
+            entity.Property(x => x.Payload).HasColumnType("jsonb");
+        });
+
             modelBuilder.Entity<UserTable>()
                 .HasData(
                     new UserTable
@@ -51,7 +59,7 @@ public class AppDBContext(DbContextOptions<AppDBContext> options) : DbContext(op
                         PhoneNumber="123123",
                         UserId=1,
                         UserName="Aung Aung",
-                        
+
                     }
                 );
 

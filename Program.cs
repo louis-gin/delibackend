@@ -3,7 +3,9 @@ using delibackend.model;
 using delibackend.model.DB;
 using delibackend.Repository;
 using delibackend.services;
+using delibackend.services.Hubs;
 using delibackend.services.Workers;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -29,6 +31,7 @@ builder.Services.AddScoped<IDeliveryService,DeliveryService>();
 builder.Services.AddScoped<IDeliveryRepository,DeliveryRepository>();
 builder.Services.AddScoped<IDriverRepository,DriverRepository>();
 
+
 builder.Services.AddDbContext<AppDBContext>(options => 
   options.UseNpgsql(builder.Configuration.GetConnectionString("Defaultconnection"))
 );
@@ -36,6 +39,12 @@ builder.Services.AddDbContext<AppDBContext>(options =>
 // builder.Services.AddScoped<ILocationCoordinatorService, LocationCoordinatorService>();
 builder.Services.AddHostedService<DeliverySearchWorker>();
 builder.Services.AddHostedService<DeliveryMatchingWorker>();
+builder.Services.AddHostedService<DriverNotificationOfferWorker>();
+
+
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<IUserIdProvider,DriverUserIdProvider>();
+
 
 var app = builder.Build();
 
@@ -97,6 +106,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapHub<NotificationHub>("/notificationHub");
 
 app.MapPost("/calculate",async (Delivery request, ILocationCoordinatorService service) => {
     var result = await service.CalculateDrivingDistance(request);

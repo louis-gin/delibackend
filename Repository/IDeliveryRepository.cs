@@ -10,4 +10,5 @@ public interface IDeliveryRepository
     Task<DeliveryTable?> GetDelivery(string orderId);
     Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus);
     Task<bool?> CheckDeliveryOfferExist(int orderId,CancellationToken cancellationToken);
+    Task<List<OutBoxMessageTable>?> GetDriverOfferWithStatus(OutBoxStatus status);
 }

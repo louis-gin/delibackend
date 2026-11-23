@@ -88,4 +88,9 @@ public class DeliveryRepository : IDeliveryRepository
 
         return deliveries;
     }
+
+    public async Task<List<OutBoxMessageTable>?> GetDriverOfferWithStatus(OutBoxStatus status)
+    {
+        return await _appDbContext.OutBoxMessages.Where(w => w.Status == status).ToListAsync();
+    }
 }
