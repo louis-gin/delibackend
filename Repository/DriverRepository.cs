@@ -12,6 +12,11 @@ public class DriverRepository : IDriverRepository
         _appdbcontext = appDBContext;
     }
 
+    public Task<DriverTable?> GetDriver(int driverId)
+    {
+        return _appdbcontext.Drivers.AsNoTracking().FirstOrDefaultAsync(d => d.DriverId == driverId);
+    }
+
     public async Task<bool> CreateDriverOffer(DriverOfferTable driverOfferTable,OutBoxMessageTable message)
     {
         _appdbcontext.DriverOffers.Add(driverOfferTable);

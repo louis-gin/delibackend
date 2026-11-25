@@ -227,6 +227,51 @@ public class DeliveryService : IDeliveryService
         return response;
     }
 
+    public async Task<Response?> MarkDeliveryPickup(string deliveryId, int driverId)
+    {
+        if (string.IsNullOrWhiteSpace(deliveryId) || driverId <= 0)
+            return new Response { IsSuccess = false, Message = "Invalid delivery or driver ID." };
+
+        try
+        {
+            var delivery = await _deliveryRepository.GetDelivery(deliveryId);
+            if (delivery == null)
+                return new Response { IsSuccess = false, Message = "Delivery not found." };
+
+            var driver = await _driverRepository.GetDriver(driverId);
+            if (driver == null)
+                return new Response { IsSuccess = false, Message = "Driver not found." };
+
+            if (delivery.DriverId != driverId)
+                return new Response { IsSuccess = false, Message = "Delivery is not assigned to this driver." };
+
+            if (delivery.OrderStatus != DeliveryStatus.Assigned)
+                return new Response { IsSuccess = false, Message = "Only assigned deliveries can be picked up." };
+
+            // Accepting an offer reserves the driver by setting IsAvailable to false.
+            if (driver.IsAvailable)
+                return new Response { IsSuccess = false, Message = "Driver is not reserved for this delivery." };
+
+            var pickedUp = await _deliveryRepository.MarkDeliveryPickup(delivery.Id, driverId);
+            return new Response
+            {
+                IsSuccess = pickedUp,
+                OrderId = pickedUp ? delivery.OrderId : null,
+                Message = pickedUp
+                    ? "Delivery picked up successfully."
+                    : "Delivery can no longer be picked up."
+            };
+        }
+        catch (Exception)
+        {
+            return new Response
+            {
+                IsSuccess = false,
+                Message = "Unable to mark delivery as picked up. Please try again."
+            };
+        }
+    }
+
     public Task MarkExpireDeliveryOfferAsExpired(CancellationToken cancellationToken)
     {
         return _driverRepository.MarkExpiredDriverOffers(DateTime.UtcNow, cancellationToken);

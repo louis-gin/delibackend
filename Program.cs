@@ -142,6 +142,13 @@ app.MapGet("/delivery/{driverId}",async(int driverId,IDeliveryService service) =
    return Results.Json(data); 
 });
 
+app.MapGet("/api/driver/deliveries/{deliveryId}/pickup", async(string deliveryId,IDeliveryService service) => {
+    
+    var result = await service.MarkDeliveryPickup(deliveryId: deliveryId,1);
+
+    return Results.Json(result);
+});
+
 
 app.Run();
 
