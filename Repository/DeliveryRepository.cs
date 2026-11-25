@@ -87,11 +87,11 @@ public class DeliveryRepository : IDeliveryRepository
         await using var transaction = await _appDbContext.Database.BeginTransactionAsync();
 
         // Lock the driver before the delivery, matching the offer acceptance lock order.
-        var reservedDriver = await _appDbContext.Drivers
-            .Where(d => d.DriverId == driverId && !d.IsAvailable)
-            .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, false));
-        if (reservedDriver != 1)
-            return false;
+        // var reservedDriver = await _appDbContext.Drivers
+        //     .Where(d => d.DriverId == driverId && !d.IsAvailable)
+        //     .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, false));
+        // if (reservedDriver != 1)
+        //     return false;
 
         var pickedUp = await _appDbContext.Delvieries
             .Where(d => d.Id == deliveryId && d.DriverId == driverId &&

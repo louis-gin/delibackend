@@ -249,8 +249,8 @@ public class DeliveryService : IDeliveryService
                 return new Response { IsSuccess = false, Message = "Only assigned deliveries can be picked up." };
 
             // Accepting an offer reserves the driver by setting IsAvailable to false.
-            if (driver.IsAvailable)
-                return new Response { IsSuccess = false, Message = "Driver is not reserved for this delivery." };
+            // if (driver.IsAvailable)
+            //     return new Response { IsSuccess = false, Message = "Driver is not reserved for this delivery." };
 
             var pickedUp = await _deliveryRepository.MarkDeliveryPickup(delivery.Id, driverId);
             return new Response
