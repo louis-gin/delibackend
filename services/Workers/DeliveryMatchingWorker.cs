@@ -3,15 +3,18 @@ namespace delibackend.services.Workers;
 public class DeliveryMatchingWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
-
-    public DeliveryMatchingWorker(IServiceScopeFactory serviceScopeFactory)
+    private readonly IConfiguration _configuration;
+    public DeliveryMatchingWorker(IServiceScopeFactory serviceScopeFactory,IConfiguration configuration)
     {
         _scopeFactory = serviceScopeFactory;
+        _configuration = configuration;
     }
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        int intervalTime = _configuration.GetValue("BackGroundWorkers:DeliveryMatchingWorkerTimerInSec",60);
+
         using var timer = new PeriodicTimer(
-            TimeSpan.FromSeconds(10)
+            TimeSpan.FromSeconds(intervalTime)
         );
 
         while(await timer.WaitForNextTickAsync(stoppingToken))

@@ -53,6 +53,7 @@ public class AppDBContext(DbContextOptions<AppDBContext> options) : DbContext(op
 
             modelBuilder.Entity<UserTable>()
                 .HasData(
+                    [
                     new UserTable
                     {
                         Email ="mymail@gamil.com",
@@ -60,17 +61,35 @@ public class AppDBContext(DbContextOptions<AppDBContext> options) : DbContext(op
                         UserId=1,
                         UserName="Aung Aung",
 
+                    },
+                    new UserTable
+                    {
+                        Email ="lkj@gamil.com",
+                        PhoneNumber="123123",
+                        UserId=2,
+                        UserName="Paing Aung",
+
                     }
+                    ]
                 );
 
             modelBuilder.Entity<DriverTable>()
                 .HasData(
+                    [
                     new DriverTable
                     {
                         IsAvailable = true,
                         DriverId =1,
                         UserId = 1
-                    }
+                    },
+                    new DriverTable
+                    {
+                        IsAvailable = true,
+                        DriverId =2,
+                        UserId = 2
+                    },
+
+                    ]
                 );
     }
 

@@ -16,9 +16,9 @@ public class NotificationHub : Hub
         );
     }
 
-    public async Task SendDriverMessage(string driverId, string message)
+    public async Task SendDriverMessage(string driverId,string offerId,string message)
     {
         await Clients.User(driverId)
-            .SendAsync("ReceiveDriverOffer",Context.UserIdentifier,message);
+            .SendAsync("SendDriverMessage",Context.UserIdentifier,offerId,message);
     }
 }

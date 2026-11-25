@@ -10,17 +10,17 @@ public sealed record Delivery(
     Location? pickupLocation,
     Location? deliveryLocation,
     DeliveryStatus? status,
-    Package? Package);
+    Package? package);
 
 
 public sealed record Package(
-    int PackageType,
-    int PackageWeight,
-    Dimension PackageDimension
+    int packageType,
+    int packageWeight,
+    Dimension packageDimension
 );
 
 public sealed record Dimension(
-    int Length,
-    int Width,
-    int Height
+    int length,
+    int width,
+    int height
 );

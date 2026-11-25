@@ -21,20 +21,108 @@ public class DeliveryService : IDeliveryService
         _notificationHub = hubContext;
     }
 
-    public async Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus)
+    public async Task<Response?> AcceptDeliveryOrderOffer(DriverOffer driverOffer)
+    {
+        if (driverOffer == null || driverOffer.OfferId <= 0 ||
+            driverOffer.DriverId <= 0 || String.IsNullOrEmpty(driverOffer.OrderId))
+        {
+            return new Response { IsSuccess = false, Message = "Invalid delivery offer." };
+        }
+
+        Response? response;
+
+        try
+        {
+
+             DeliveryTable? delivery = await _deliveryRepository.GetDelivery(driverOffer.OrderId);
+            // check order status
+            if(delivery == null || delivery.OrderStatus != DeliveryStatus.SearchingDriver || delivery.DriverId.HasValue)
+            {
+                 response = new Response
+                {
+                    IsSuccess = false,
+                    Message = "Offer already confirm by another driver!"
+                };
+
+                return response;
+            }
+
+            //get driveroffer
+            DriverOfferTable? offer = await _driverRepository.GetAssignedDriverOffer(
+                offerId: driverOffer.OfferId,
+                driverId: driverOffer.DriverId,
+                orderId: delivery.Id
+            );
+            // check offer status & expire time
+            if(offer == null || offer.OfferStatus != OfferStatus.Pending
+            || !offer.ExpireAt.HasValue || offer.ExpireAt.Value <= DateTime.UtcNow)
+            {
+                response = new Response
+                {
+                    IsSuccess = false,
+                    Message = "No offer found!"
+                };
+
+                return response;
+            }
+
+            // The repository matches all three IDs and includes the related delivery.
+           
+
+            // Check availability and existing active deliveries
+            if(!await _driverRepository.CheckDriverCanAcceptOffer(driverOffer.DriverId))
+            {
+                 response = new Response
+                {
+                    IsSuccess = false,
+                    Message = "Multi Offer cannot be accepted!"
+                };
+
+                return response;
+            }
+
+
+            // Recheck eligibility and persist the offer, delivery and driver atomically.
+            bool accepted = await _driverRepository.AcceptDriverOffer(
+                offer.Id, offer.DriverId, offer.DeliveryId);
+
+            response = new Response
+            {
+                IsSuccess = accepted,
+                OrderId = accepted ? delivery.OrderId : null,
+                Message = accepted
+                    ? "Delivery offer accepted successfully."
+                    : "Offer can no longer be accepted."
+            };
+
+        }
+        catch(Exception)
+        {
+             response = new Response
+                {
+                    IsSuccess = false,
+                    Message = "Unable to accept delivery offer. Please try again."
+                };
+
+        }
+        return response;
+
+    }
+
+    public async Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus,int driverId)
     {
         Response? response;
 
         try
         {
-            var deliveries = await _deliveryRepository.GetDeliveryWithStatus(deliveryStatus);
+            var deliveries = await _deliveryRepository.GetDeliveryWithStatus(deliveryStatus,driverId);
 
             response = new Response
                 {
                     Deliveries = deliveries != null ? [.. deliveries.Select(delivery => new Delivery
                     (
                         orderId : delivery.OrderId,
-                        status: (DeliveryStatus)delivery.OrderStatus,
+                        status: delivery.OrderStatus,
                         pickupLocation : new Location(
                             delivery.PickupLatitude,
                             delivery.PickupLongitude,
@@ -48,7 +136,7 @@ public class DeliveryService : IDeliveryService
                             delivery.DestinationPhoneNumber
                         ),
                         deliveryInstruction : delivery.deliveryInstruction,
-                        Package : new Package(
+                        package : new Package(
                             delivery.PackageType,
                             delivery.PackageWeight,
                             new Dimension(
@@ -103,7 +191,7 @@ public class DeliveryService : IDeliveryService
                             delivery.DestinationPhoneNumber
                         ),
                         deliveryInstruction : delivery.deliveryInstruction,
-                        Package : new Package(
+                        package : new Package(
                             delivery.PackageType,
                             delivery.PackageWeight,
                             new Dimension(
@@ -139,34 +227,39 @@ public class DeliveryService : IDeliveryService
         return response;
     }
 
+    public Task MarkExpireDeliveryOfferAsExpired(CancellationToken cancellationToken)
+    {
+        return _driverRepository.MarkExpiredDriverOffers(DateTime.UtcNow, cancellationToken);
+    }
+
     public async Task MatchDriverAsync(CancellationToken cancellationToken)
     {
         try
         {
-            var searchingDriverDeliveries = await _deliveryRepository.GetDeliveryWithStatus(DeliveryStatus.SearchingDriver);
+            var searchingDriverDeliveries = await _deliveryRepository.GetDeliveriesWithStatus(DeliveryStatus.SearchingDriver);
 
             if(searchingDriverDeliveries == null || searchingDriverDeliveries.Count < 0) return;
 
             foreach (DeliveryTable item in searchingDriverDeliveries)
             {
-                if(item == null || item.OrderId ==null)return;
+                if(item == null || item.OrderId ==null)continue;
             DeliveryTable? data = await _deliveryRepository.GetDelivery(item.OrderId);
 
-            if(data == null || data.OrderStatus != DeliveryStatus.SearchingDriver) return;
+            if(data == null || data.OrderStatus != DeliveryStatus.SearchingDriver) continue;
 
             var isOfferExist = await _deliveryRepository.CheckDeliveryOfferExist(data.Id,cancellationToken);
 
-            if(isOfferExist ?? false) return;
+            if(isOfferExist ?? false) continue;
 
             var isDeliverExit = await _driverRepository.GetAvailableDriversToOffer(data.Id);
 
-            if(isDeliverExit == null) return;
+            if(isDeliverExit == null) continue;
 
             var driverOffer = new DriverOfferTable
             {
                 DriverId = isDeliverExit.DriverId,
                 DeliveryId = data.Id,
-                ExpireAt = DateTime.UtcNow,
+                ExpireAt = DateTime.UtcNow.AddMinutes(1),
                 OfferStatus = OfferStatus.Pending
             };
 
@@ -180,14 +273,14 @@ public class DeliveryService : IDeliveryService
                 (
                     orderId: data.OrderId,
                     status: data.OrderStatus,
-                    Package: new Package(
-                        PackageDimension: new Dimension(
-                            Length: data.Length,
-                            Width: data.Width,
-                            Height: data.Height
+                    package: new Package(
+                        packageDimension: new Dimension(
+                            length: data.Length,
+                            width: data.Width,
+                            height: data.Height
                         ),
-                        PackageType: data.PackageType,
-                        PackageWeight: data.PackageWeight
+                        packageType: data.PackageType,
+                        packageWeight: data.PackageWeight
                     ),
                     pickupLocation: new Location
                     (
@@ -223,16 +316,21 @@ public class DeliveryService : IDeliveryService
     {
         try
         {
-            var messages = await _deliveryRepository.GetDriverOfferWithStatus(OutBoxStatus.Pending);
+            var messages = await _deliveryRepository.GetDriverOfferWithStatus(OutBoxStatus.Pending, cancellationToken);
 
-            if(messages == null || messages.Count <0)return;
+            if(messages == null || messages.Count == 0)return;
 
             foreach(var message in messages)
             {
-                // await _notificationHub.Clients.All.SendAsync("SendMessage",message.DriverId,message.Payload);
                 await _notificationHub.Clients.User(message.DriverId.ToString())
-                        .SendAsync("SendDriverMessage",message.DriverId.ToString(),message.Payload);
+                        .SendAsync("SendDriverMessage",message.DriverId.ToString(),message.OfferId,message.Payload,cancellationToken);
+
+                await _deliveryRepository.MarkDriverOfferMessageProcessed(message.Id, cancellationToken);
             }
+        }
+        catch(OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch(Exception e)
         {
@@ -278,7 +376,7 @@ public class DeliveryService : IDeliveryService
 
     public async Task StartPendingSearchesAsync(CancellationToken cancellationToken)
     {
-        var result = await _deliveryRepository.GetDeliveryWithStatus(DeliveryStatus.PlacedOrder);
+        var result = await _deliveryRepository.GetDeliveriesWithStatus(DeliveryStatus.PlacedOrder);
 
         if(result != null && result.Count > 0)
         {
@@ -293,7 +391,7 @@ public class DeliveryService : IDeliveryService
                     pickupLocation: null,
                     deliveryLocation: null,
                     status: DeliveryStatus.SearchingDriver,
-                    Package: null
+                    package: null
                 );
 
                 var editResult = await _deliveryRepository.EditDeliveryOrder(delivery);

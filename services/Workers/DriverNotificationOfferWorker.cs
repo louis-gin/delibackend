@@ -3,15 +3,19 @@ namespace delibackend.services.Workers;
 public class DriverNotificationOfferWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IConfiguration _configuration;
 
-    public DriverNotificationOfferWorker(IServiceScopeFactory serviceScopeFactory)
+    public DriverNotificationOfferWorker(IServiceScopeFactory serviceScopeFactory,IConfiguration configuration)
     {
         _scopeFactory = serviceScopeFactory;
+        _configuration = configuration;
     }
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        int intervalTime = _configuration.GetValue("BackGroundWorkers:DriverNotificationOfferWorkerTimerInSec",60);
+        
         using var timer = new PeriodicTimer(
-            TimeSpan.FromSeconds(20)
+            TimeSpan.FromSeconds(intervalTime)
         );
 
         while(await timer.WaitForNextTickAsync(stoppingToken))

@@ -20,6 +20,77 @@ public class DriverRepository : IDriverRepository
         return await _appdbcontext.SaveChangesAsync() > 0;
     }
 
+    public async Task<DriverOfferTable?> GetAssignedDriverOffer(int offerId, int driverId, int orderId)
+    {
+        return await _appdbcontext.DriverOffers.AsNoTracking().Include(o => o.Delivery).Where(o =>
+        o.OfferStatus == OfferStatus.Pending &&
+        o.Id == offerId &&
+        o.DriverId == driverId &&
+        o.DeliveryId == orderId
+        ).FirstOrDefaultAsync();
+    }
+
+    public async Task<bool> CheckDriverCanAcceptOffer(int driverId)
+    {
+        return await EligibleDrivers(driverId).AnyAsync();
+    }
+
+    private IQueryable<DriverTable> EligibleDrivers(int driverId)
+    {
+        return _appdbcontext.Drivers.Where(d => d.DriverId == driverId && d.IsAvailable &&
+            !_appdbcontext.Delvieries.Any(delivery => delivery.DriverId == driverId &&
+                (delivery.OrderStatus == DeliveryStatus.Assigned ||
+                 delivery.OrderStatus == DeliveryStatus.PickedUp ||
+                 delivery.OrderStatus == DeliveryStatus.InTransit)));
+    }
+
+    public async Task<bool> AcceptDriverOffer(int offerId, int driverId, int deliveryId)
+    {
+        await using var transaction = await _appdbcontext.Database.BeginTransactionAsync();
+
+        // Conditional updates lock the driver and delivery so concurrent requests cannot
+        // assign two orders to one driver, or assign one order to two drivers.
+        var claimedDriver = await EligibleDrivers(driverId)
+            .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, false));
+        if (claimedDriver != 1)
+            return false;
+
+        var claimedDelivery = await _appdbcontext.Delvieries
+            .Where(d => d.Id == deliveryId && d.OrderStatus == DeliveryStatus.SearchingDriver &&
+                d.DriverId == null)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.DriverId, driverId)
+                .SetProperty(d => d.OrderStatus, DeliveryStatus.Assigned)
+                .SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
+        if (claimedDelivery != 1)
+            return false;
+
+        var now = DateTime.UtcNow;
+        var acceptedOffer = await _appdbcontext.DriverOffers
+            .Where(o => o.Id == offerId && o.DriverId == driverId && o.DeliveryId == deliveryId &&
+                o.OfferStatus == OfferStatus.Pending && o.ExpireAt > now)
+            .ExecuteUpdateAsync(update => update.SetProperty(o => o.OfferStatus, OfferStatus.Accepted));
+        if (acceptedOffer != 1)
+            return false;
+
+        await _appdbcontext.DriverOffers
+            .Where(o => o.Id != offerId && o.OfferStatus == OfferStatus.Pending &&
+                (o.DeliveryId == deliveryId || o.DriverId == driverId))
+            .ExecuteUpdateAsync(update => update.SetProperty(o => o.OfferStatus, OfferStatus.Cancelled));
+
+        await transaction.CommitAsync();
+        return true;
+    }
+
+    public async Task MarkExpiredDriverOffers(DateTime expiresAtOrBefore, CancellationToken cancellationToken)
+    {
+        await _appdbcontext.DriverOffers
+            .Where(offer => offer.OfferStatus == OfferStatus.Pending &&
+                offer.ExpireAt.HasValue && offer.ExpireAt.Value <= expiresAtOrBefore)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(offer => offer.OfferStatus, OfferStatus.Expired), cancellationToken);
+    }
+
     public async Task<DriverTable?> GetAvailableDriversToOffer(int deliveryId)
     {
         return await _appdbcontext.Drivers.Where(d => 

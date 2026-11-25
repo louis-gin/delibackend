@@ -33,12 +33,12 @@ public class DeliveryRepository : IDeliveryRepository
             PickupLongitude = delivery.pickupLocation.longitude,
             PickupPhoneNumber = delivery.pickupLocation.phoneNumber,
             deliveryInstruction = delivery.deliveryInstruction,
-            Height = delivery.Package.PackageDimension.Height,
-            Length = delivery.Package.PackageDimension.Length,
+            Height = delivery.package.packageDimension.height,
+            Length = delivery.package.packageDimension.length,
             OrderStatus = DeliveryStatus.PlacedOrder,
-            PackageType = delivery.Package.PackageType,
-            PackageWeight = delivery.Package.PackageWeight,
-            Width = delivery.Package.PackageDimension.Width,
+            PackageType = delivery.package.packageType,
+            PackageWeight = delivery.package.packageWeight,
+            Width = delivery.package.packageDimension.width,
         };
 
         _appDbContext.Delvieries.Add(deliveryData);
@@ -82,15 +82,38 @@ public class DeliveryRepository : IDeliveryRepository
         return delivery;
     }
 
-    public async Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus)
+    public async Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus,int driverId)
     {
-        List<DeliveryTable>? deliveries = await _appDbContext.Delvieries.Where(w => w.OrderStatus == deliveryStatus).ToListAsync();
+        List<DeliveryTable>? deliveries = await _appDbContext.Delvieries.Where(w => 
+        w.OrderStatus == deliveryStatus
+        && w.DriverId == driverId
+        ).ToListAsync();
 
         return deliveries;
     }
 
-    public async Task<List<OutBoxMessageTable>?> GetDriverOfferWithStatus(OutBoxStatus status)
+    public async Task<List<DeliveryTable>?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus)
     {
-        return await _appDbContext.OutBoxMessages.Where(w => w.Status == status).ToListAsync();
+        List<DeliveryTable>? deliveries = await _appDbContext.Delvieries.Where(w => 
+        w.OrderStatus == deliveryStatus
+        ).ToListAsync();
+
+        return deliveries;
+    }
+
+    public async Task<List<OutBoxMessageTable>?> GetDriverOfferWithStatus(OutBoxStatus status, CancellationToken cancellationToken = default)
+    {
+        return await _appDbContext.OutBoxMessages.Where(w => w.Status == status).ToListAsync(cancellationToken);
+    }
+
+    public async Task MarkDriverOfferMessageProcessed(int messageId, CancellationToken cancellationToken)
+    {
+        var processedAt = DateTimeOffset.UtcNow;
+
+        await _appDbContext.OutBoxMessages
+            .Where(message => message.Id == messageId && message.Status == OutBoxStatus.Pending)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(message => message.Status, OutBoxStatus.Processed)
+                .SetProperty(message => message.ProcessedAt, processedAt), cancellationToken);
     }
 }

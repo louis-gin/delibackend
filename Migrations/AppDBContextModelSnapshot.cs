@@ -160,6 +160,12 @@ namespace delibackend.Migrations
                             DriverId = 1,
                             IsAvailable = true,
                             UserId = 1
+                        },
+                        new
+                        {
+                            DriverId = 2,
+                            IsAvailable = true,
+                            UserId = 2
                         });
                 });
 
@@ -231,6 +237,13 @@ namespace delibackend.Migrations
                             Email = "mymail@gamil.com",
                             PhoneNumber = "123123",
                             UserName = "Aung Aung"
+                        },
+                        new
+                        {
+                            UserId = 2,
+                            Email = "lkj@gamil.com",
+                            PhoneNumber = "123123",
+                            UserName = "Paing Aung"
                         });
                 });
 

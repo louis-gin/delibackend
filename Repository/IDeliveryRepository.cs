@@ -8,7 +8,9 @@ public interface IDeliveryRepository
     Task<DeliveryTable?> CreateDeliveryOrder(Delivery delivery);
     Task<DeliveryTable?> EditDeliveryOrder(Delivery delivery);
     Task<DeliveryTable?> GetDelivery(string orderId);
-    Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus);
+    Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus,int driverId);
+    Task<List<DeliveryTable>?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus);
     Task<bool?> CheckDeliveryOfferExist(int orderId,CancellationToken cancellationToken);
-    Task<List<OutBoxMessageTable>?> GetDriverOfferWithStatus(OutBoxStatus status);
+    Task<List<OutBoxMessageTable>?> GetDriverOfferWithStatus(OutBoxStatus status, CancellationToken cancellationToken = default);
+    Task MarkDriverOfferMessageProcessed(int messageId, CancellationToken cancellationToken);
 }

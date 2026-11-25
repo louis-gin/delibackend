@@ -1,6 +1,6 @@
 @delibackend_HostAddress = http://192.168.100.34:5010
 
-GET {{delibackend_HostAddress}}/delivery/7cce21cbfe
+GET {{delibackend_HostAddress}}/delivery/881db7d5f2
 Accept: application/json
 
 ###
@@ -37,7 +37,20 @@ Accept: application/json
 
 ###
 
-GET {{delibackend_HostAddress}}/delivery
+GET {{delibackend_HostAddress}}/delivery/1
 Accept: application/json
+
+###
+
+POST  {{delibackend_HostAddress}}/offer/accept 
+Content-Type: application/json
+Accept: application/json
+
+{
+ "offerId" : 5,
+ "driverId" : 1,
+ "orderId" : "f2690f848d",
+ "offerStatus" : 1
+} 
 
 ###

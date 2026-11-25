@@ -40,6 +40,7 @@ builder.Services.AddDbContext<AppDBContext>(options =>
 builder.Services.AddHostedService<DeliverySearchWorker>();
 builder.Services.AddHostedService<DeliveryMatchingWorker>();
 builder.Services.AddHostedService<DriverNotificationOfferWorker>();
+builder.Services.AddHostedService<DeliveryOfferExpirationWorker>();
 
 
 builder.Services.AddSignalR();
@@ -122,15 +123,22 @@ app.MapPost("/delivery", async (Delivery request,IDeliveryService service) =>
   return Results.Json(result);
 });
 
-app.MapGet("/delivery/{orderId}",async (string orderId,IDeliveryService service) =>
+app.MapPost("/offer/accept",async (DriverOffer request,IDeliveryService service) =>
+{
+    var result = await service.AcceptDeliveryOrderOffer(request);
+
+    return Results.Json(result);
+});
+
+app.MapGet("/delivery/order/{orderId}",async (string orderId,IDeliveryService service) =>
 {
     var data = await service.GetDeliveryOrder(orderId);
     return Results.Json(data);
 });
 
-app.MapGet("/delivery",async(IDeliveryService service) =>
+app.MapGet("/delivery/{driverId}",async(int driverId,IDeliveryService service) =>
 {
-  var data = await service.GetDeliveriesWithStatus(DeliveryStatus.PlacedOrder);
+  var data = await service.GetDeliveriesWithStatus(DeliveryStatus.Assigned,driverId);
    return Results.Json(data); 
 });
 
