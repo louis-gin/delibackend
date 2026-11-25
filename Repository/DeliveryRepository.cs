@@ -22,6 +22,7 @@ public class DeliveryRepository : IDeliveryRepository
     {
         DeliveryTable deliveryData = new()
         {
+            CustomerUserId = delivery.customerUserId,
             OrderId = Guid.NewGuid().ToString("N")[..10],
             CreatedAt = DateTime.UtcNow,
             DestinationAddress = delivery.deliveryLocation.address,
@@ -80,6 +81,31 @@ public class DeliveryRepository : IDeliveryRepository
         );
 
         return delivery;
+    }
+
+    public async Task<bool> MarkDeliveryDelivered(int deliveryId, int driverId)
+    {
+        await using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+        // Lock the driver first, matching offer acceptance. Both changes roll back
+        // if the delivery is no longer in transit or assigned to this driver.
+        var updatedDriver = await _appDbContext.Drivers
+            .Where(d => d.DriverId == driverId)
+            .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, true));
+        if (updatedDriver != 1)
+            return false;
+
+        var delivered = await _appDbContext.Delvieries
+            .Where(d => d.Id == deliveryId && d.DriverId == driverId &&
+                d.OrderStatus == DeliveryStatus.InTransit)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.OrderStatus, DeliveryStatus.Delivered)
+                .SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
+        if (delivered != 1)
+            return false;
+
+        await transaction.CommitAsync();
+        return true;
     }
 
     public async Task<bool> MarkDeliveryPickup(int deliveryId, int driverId)

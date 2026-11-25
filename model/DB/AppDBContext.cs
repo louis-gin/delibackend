@@ -31,6 +31,12 @@ public class AppDBContext(DbContextOptions<AppDBContext> options) : DbContext(op
             .WithMany(d => d.DriverOffers)
             .HasForeignKey(o => o.DeliveryId);
 
+        modelBuilder.Entity<DeliveryTable>()
+            .HasOne(d => d.Customer)
+            .WithMany()
+            .HasForeignKey(d => d.CustomerUserId)
+            .OnDelete(DeleteBehavior.Restrict);
+
         modelBuilder.Entity<DriverOfferTable>()
             .HasOne(o => o.Driver)
             .WithMany(d => d.DriverOffers)

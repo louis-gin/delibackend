@@ -32,6 +32,9 @@ namespace delibackend.Migrations
                     b.Property<DateTime?>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("CustomerUserId")
+                        .HasColumnType("integer");
+
                     b.Property<string>("DestinationAddress")
                         .HasColumnType("text");
 
@@ -88,6 +91,8 @@ namespace delibackend.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomerUserId");
 
                     b.HasIndex("DriverId");
 
@@ -249,9 +254,16 @@ namespace delibackend.Migrations
 
             modelBuilder.Entity("delibackend.model.DB.DeliveryTable", b =>
                 {
+                    b.HasOne("delibackend.model.DB.UserTable", "Customer")
+                        .WithMany()
+                        .HasForeignKey("CustomerUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("delibackend.model.DB.DriverTable", "Driver")
                         .WithMany("Deliveries")
                         .HasForeignKey("DriverId");
+
+                    b.Navigation("Customer");
 
                     b.Navigation("Driver");
                 });

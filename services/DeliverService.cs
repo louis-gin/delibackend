@@ -109,6 +109,29 @@ public class DeliveryService : IDeliveryService
 
     }
 
+    public async Task<bool?> AllowToTrackDelivery(string userId, string deliveryId)
+    {
+        if (!int.TryParse(userId, out var parsedUserId) || parsedUserId <= 0 ||
+            string.IsNullOrWhiteSpace(deliveryId))
+            return false;
+
+        var delivery = await _deliveryRepository.GetDelivery(deliveryId);
+        if (delivery == null)
+            return false;
+
+        if (delivery.CustomerUserId == parsedUserId)
+            return true;
+
+        if (delivery.DriverId.HasValue)
+        {
+            var driver = await _driverRepository.GetDriver(delivery.DriverId.Value);
+            if (driver != null && driver.UserId == parsedUserId)
+                return true;
+        }
+
+        return false;
+    }
+
     public async Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus,int driverId)
     {
         Response? response;
@@ -225,6 +248,47 @@ public class DeliveryService : IDeliveryService
         }
 
         return response;
+    }
+
+    public async Task<Response?> MarkDelieryDelivered(string deliveryId, int driverId)
+    {
+        if (string.IsNullOrWhiteSpace(deliveryId) || driverId <= 0)
+            return new Response { IsSuccess = false, Message = "Invalid delivery or driver ID." };
+
+        try
+        {
+            var delivery = await _deliveryRepository.GetDelivery(deliveryId);
+            if (delivery == null)
+                return new Response { IsSuccess = false, Message = "Delivery not found." };
+
+            var driver = await _driverRepository.GetDriver(driverId);
+            if (driver == null)
+                return new Response { IsSuccess = false, Message = "Driver not found." };
+
+            if (delivery.DriverId != driverId)
+                return new Response { IsSuccess = false, Message = "Delivery is not assigned to this driver." };
+
+            if (delivery.OrderStatus != DeliveryStatus.InTransit)
+                return new Response { IsSuccess = false, Message = "Only in-transit deliveries can be marked as delivered." };
+
+            var delivered = await _deliveryRepository.MarkDeliveryDelivered(delivery.Id, driverId);
+            return new Response
+            {
+                IsSuccess = delivered,
+                OrderId = delivered ? delivery.OrderId : null,
+                Message = delivered
+                    ? "Delivery completed successfully."
+                    : "Delivery can no longer be marked as delivered."
+            };
+        }
+        catch (Exception)
+        {
+            return new Response
+            {
+                IsSuccess = false,
+                Message = "Unable to mark delivery as delivered. Please try again."
+            };
+        }
     }
 
     public async Task<Response?> MarkDeliveryPickup(string deliveryId, int driverId)
@@ -441,6 +505,38 @@ public class DeliveryService : IDeliveryService
 
                 var editResult = await _deliveryRepository.EditDeliveryOrder(delivery);
             }
+        }
+    }
+
+    public async Task UpdateDeliveryLocation(string delvieryId, string driverId, double latitude, double longitude, CancellationToken cancellationToken)
+    {
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+        if (string.IsNullOrWhiteSpace(delvieryId))
+            throw new ArgumentException("Delivery ID is required.", nameof(delvieryId));
+
+        if (!int.TryParse(driverId, out var parsedDriverId) || parsedDriverId <= 0)
+            throw new ArgumentException("A valid driver ID is required.", nameof(driverId));
+
+        if (!double.IsFinite(latitude) || latitude < -90 || latitude > 90)
+            throw new ArgumentOutOfRangeException(nameof(latitude), "Latitude must be between -90 and 90.");
+
+        if (!double.IsFinite(longitude) || longitude < -180 || longitude > 180)
+            throw new ArgumentOutOfRangeException(nameof(longitude), "Longitude must be between -180 and 180.");
+
+        var updated = await _driverRepository.UpdateDeliveryLocation(
+            delvieryId, parsedDriverId, latitude, longitude, cancellationToken);
+
+        if (!updated)
+            throw new InvalidOperationException(
+                "Location can only be updated by the assigned driver while the delivery is assigned or in transit.");
+        }
+        catch(Exception ex)
+        {
+            Console.WriteLine($"location update exception :: ${ex.Message}");
+            return;
         }
     }
 }

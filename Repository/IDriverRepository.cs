@@ -5,6 +5,8 @@ namespace delibackend.Repository;
 public interface IDriverRepository
 {
     Task<DriverTable?> GetDriver(int driverId);
+    Task<DriverTable?> GetDriverByUserId(int userId);
+    Task<bool> UpdateDeliveryLocation(string deliveryId, int driverId, double latitude, double longitude, CancellationToken cancellationToken);
     Task<DriverTable?> GetAvailableDriversToOffer(int deliveryId);
     Task<bool> CreateDriverOffer(DriverOfferTable driverOfferTable,OutBoxMessageTable message);
     Task<DriverOfferTable?> GetAssignedDriverOffer(int offerId, int driverId, int orderId);

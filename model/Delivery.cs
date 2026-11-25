@@ -10,7 +10,8 @@ public sealed record Delivery(
     Location? pickupLocation,
     Location? deliveryLocation,
     DeliveryStatus? status,
-    Package? package);
+    Package? package,
+    int? customerUserId = null);
 
 
 public sealed record Package(

@@ -109,6 +109,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.MapHub<NotificationHub>("/notificationHub");
+app.MapHub<LocationHub>("/locationHub");
 
 app.MapPost("/calculate",async (Delivery request, ILocationCoordinatorService service) => {
     var result = await service.CalculateDrivingDistance(request);
@@ -149,6 +150,13 @@ app.MapGet("/api/driver/deliveries/{deliveryId}/pickup", async(string deliveryId
     return Results.Json(result);
 });
 
+
+app.MapPost("/api/driver/deliveries/{deliveryId}/delivered", async (string deliveryId, int driverId, IDeliveryService service) =>
+{
+    var result = await service.MarkDelieryDelivered(deliveryId, driverId);
+
+    return Results.Json(result);
+});
 
 app.Run();
 

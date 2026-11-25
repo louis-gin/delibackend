@@ -1,4 +1,12 @@
 @delibackend_HostAddress = http://192.168.100.34:5010
+@deliveryId = f2690f848d
+@driverId = 1
+
+### Mark an in-transit delivery as delivered
+POST {{delibackend_HostAddress}}/api/driver/deliveries/{{deliveryId}}/delivered?driverId={{driverId}}
+Accept: application/json
+
+###
 
 GET {{delibackend_HostAddress}}/delivery/881db7d5f2
 Accept: application/json

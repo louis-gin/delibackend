@@ -26,6 +26,8 @@ public class DeliveryTable
     public int Height {get;set;}
     public int? DriverId {get;set;}
     public DriverTable? Driver {get;set;}
+    public int? CustomerUserId {get;set;}
+    public UserTable? Customer {get;set;}
     public DateTime? CreatedAt {get;set;}
     public DateTime? UpdatedAt {get;set;}
     public ICollection<DriverOfferTable> DriverOffers {get;set;} = [];

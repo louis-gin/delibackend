@@ -12,9 +12,31 @@ public class DriverRepository : IDriverRepository
         _appdbcontext = appDBContext;
     }
 
+    public Task<DriverTable?> GetDriverByUserId(int userId)
+    {
+        return _appdbcontext.Drivers.AsNoTracking().FirstOrDefaultAsync(d => d.UserId == userId);
+    }
+
     public Task<DriverTable?> GetDriver(int driverId)
     {
         return _appdbcontext.Drivers.AsNoTracking().FirstOrDefaultAsync(d => d.DriverId == driverId);
+    }
+
+    public async Task<bool> UpdateDeliveryLocation(string deliveryId, int driverId, double latitude, double longitude, CancellationToken cancellationToken)
+    {
+        // Check assignment and status in the update itself, avoiding a separate stale read.
+        var updated = await _appdbcontext.Drivers
+            .Where(driver => driver.DriverId == driverId &&
+                _appdbcontext.Delvieries.Any(delivery =>
+                    delivery.OrderId == deliveryId && delivery.DriverId == driver.DriverId &&
+                    (delivery.OrderStatus == DeliveryStatus.Assigned ||
+                     delivery.OrderStatus == DeliveryStatus.InTransit)))
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(driver => driver.Latitude, latitude)
+                .SetProperty(driver => driver.Longitude, longitude)
+                .SetProperty(driver => driver.LocationUpdatedAt, DateTime.UtcNow), cancellationToken);
+
+        return updated == 1;
     }
 
     public async Task<bool> CreateDriverOffer(DriverOfferTable driverOfferTable,OutBoxMessageTable message)
