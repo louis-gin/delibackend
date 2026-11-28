@@ -110,6 +110,18 @@ public class DeliveryRepository : IDeliveryRepository
         return true;
     }
 
+    public async Task<bool> MarkDeliveryInTransit(int deliveryId, int driverId)
+    {
+        var updated = await _appDbContext.Delvieries
+            .Where(d => d.Id == deliveryId && d.DriverId == driverId &&
+                d.OrderStatus == DeliveryStatus.PickedUp)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.OrderStatus, DeliveryStatus.InTransit)
+                .SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
+
+        return updated == 1;
+    }
+
     public async Task<bool> MarkDeliveryPickup(int deliveryId, int driverId)
     {
         await using var transaction = await _appDbContext.Database.BeginTransactionAsync();

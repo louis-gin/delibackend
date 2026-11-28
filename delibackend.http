@@ -63,7 +63,12 @@ Accept: application/json
 
 ###
 
-POST {{delibackend_HostAddress}}/api/driver/deliveries/d216129d59/delivered?driverId=2
+POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/intranist?driverId={{driverId}}
+Content-Type: application/json
+Accept: application/json
+
+###
+
 Content-Type: application/json
 Accept: application/json
 

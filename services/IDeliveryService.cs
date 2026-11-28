@@ -10,6 +10,7 @@ public interface IDeliveryService
     Task<Response?> AcceptDeliveryOrderOffer(DriverOffer driverOffer);
     Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus,int driverId);
     Task<Response?> MarkDeliveryPickup(string deliveryId, int driverId);
+    Task<Response?> MarkDeliveryInTrasit(string delvieryId, int driverId);
     Task<Response?> MarkDelieryDelivered(string deliveryId, int driverId);
     Task<bool?> AllowToTrackDelivery(string userId, string deliveryId);
     Task UpdateDeliveryLocation(string delvieryId, string driverId, double latitude,double longitude,CancellationToken cancellationToken);

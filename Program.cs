@@ -150,6 +150,12 @@ app.MapGet("/api/driver/deliveries/{deliveryId}/pickup", async(string deliveryId
     return Results.Json(result);
 });
 
+app.MapPost("/api/driver/delivery/{deliveryId}/intransit",async (string deliveryId, int driverId, IDeliveryService service) =>
+{
+    var result = await service.MarkDeliveryInTrasit(deliveryId,driverId);
+
+    return Results.Json(result);
+});
 
 app.MapPost("/api/driver/delivery/{deliveryId}/delivered", async (string deliveryId, int driverId, IDeliveryService service) =>
 {

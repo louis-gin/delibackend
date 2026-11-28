@@ -9,6 +9,7 @@ public interface IDeliveryRepository
     Task<DeliveryTable?> EditDeliveryOrder(Delivery delivery);
     Task<DeliveryTable?> GetDelivery(string orderId);
     Task<bool> MarkDeliveryPickup(int deliveryId, int driverId);
+    Task<bool> MarkDeliveryInTransit(int deliveryId, int driverId);
     Task<bool> MarkDeliveryDelivered(int deliveryId, int driverId);
     Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus,int driverId);
     Task<List<DeliveryTable>?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus);
