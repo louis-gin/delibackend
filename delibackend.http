@@ -45,7 +45,7 @@ Accept: application/json
 
 ###
 
-GET {{delibackend_HostAddress}}/delivery/1
+GET {{delibackend_HostAddress}}/delivery/2
 Accept: application/json
 
 ###
@@ -55,10 +55,16 @@ Content-Type: application/json
 Accept: application/json
 
 {
- "offerId" : 5,
- "driverId" : 1,
- "orderId" : "f2690f848d",
+ "offerId" : 2,
+ "driverId" : 2,
+ "orderId" : "d216129d59",
  "offerStatus" : 1
 } 
+
+###
+
+POST {{delibackend_HostAddress}}/api/driver/deliveries/d216129d59/delivered?driverId=2
+Content-Type: application/json
+Accept: application/json
 
 ###

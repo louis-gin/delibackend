@@ -131,13 +131,13 @@ app.MapPost("/offer/accept",async (DriverOffer request,IDeliveryService service)
     return Results.Json(result);
 });
 
-app.MapGet("/delivery/order/{orderId}",async (string orderId,IDeliveryService service) =>
+app.MapGet("api/driver/delivery/order/{orderId}",async (string orderId,IDeliveryService service) =>
 {
     var data = await service.GetDeliveryOrder(orderId);
     return Results.Json(data);
 });
 
-app.MapGet("/delivery/{driverId}",async(int driverId,IDeliveryService service) =>
+app.MapGet("api/driver/delivery/{driverId}",async(int driverId,IDeliveryService service) =>
 {
   var data = await service.GetDeliveriesWithStatus(DeliveryStatus.Assigned,driverId);
    return Results.Json(data); 
@@ -151,7 +151,7 @@ app.MapGet("/api/driver/deliveries/{deliveryId}/pickup", async(string deliveryId
 });
 
 
-app.MapPost("/api/driver/deliveries/{deliveryId}/delivered", async (string deliveryId, int driverId, IDeliveryService service) =>
+app.MapPost("/api/driver/delivery/{deliveryId}/delivered", async (string deliveryId, int driverId, IDeliveryService service) =>
 {
     var result = await service.MarkDelieryDelivered(deliveryId, driverId);
 

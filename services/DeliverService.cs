@@ -268,8 +268,8 @@ public class DeliveryService : IDeliveryService
             if (delivery.DriverId != driverId)
                 return new Response { IsSuccess = false, Message = "Delivery is not assigned to this driver." };
 
-            if (delivery.OrderStatus != DeliveryStatus.InTransit)
-                return new Response { IsSuccess = false, Message = "Only in-transit deliveries can be marked as delivered." };
+            // if (delivery.OrderStatus != DeliveryStatus.InTransit)
+            //     return new Response { IsSuccess = false, Message = "Only in-transit deliveries can be marked as delivered." };
 
             var delivered = await _deliveryRepository.MarkDeliveryDelivered(delivery.Id, driverId);
             return new Response
@@ -375,7 +375,7 @@ public class DeliveryService : IDeliveryService
             var message = new OutBoxMessageTable
             {
                 DriverId = isDeliverExit.DriverId,
-                OfferId = data.Id,
+                // OfferId = data.Id,
                 EventType = "DeliveryOfferCreated",
                 CreatedAt = DateTime.UtcNow,
                 Payload = JsonSerializer.Serialize(new Delivery
@@ -432,8 +432,8 @@ public class DeliveryService : IDeliveryService
             foreach(var message in messages)
             {
                 await _notificationHub.Clients.User(message.DriverId.ToString())
-                        .SendAsync("SendDriverMessage",message.DriverId.ToString(),message.OfferId,message.Payload,cancellationToken);
-
+                        .SendAsync("SendDriverMessage",message.DriverId.ToString(),message.OfferId.ToString(),message.Payload,cancellationToken);
+                
                 await _deliveryRepository.MarkDriverOfferMessageProcessed(message.Id, cancellationToken);
             }
         }

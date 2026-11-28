@@ -96,8 +96,10 @@ public class DeliveryRepository : IDeliveryRepository
             return false;
 
         var delivered = await _appDbContext.Delvieries
-            .Where(d => d.Id == deliveryId && d.DriverId == driverId &&
-                d.OrderStatus == DeliveryStatus.InTransit)
+            .Where(d => d.Id == deliveryId && d.DriverId == driverId 
+            // &&
+            //     d.OrderStatus == DeliveryStatus.InTransit
+                )
             .ExecuteUpdateAsync(update => update
                 .SetProperty(d => d.OrderStatus, DeliveryStatus.Delivered)
                 .SetProperty(d => d.UpdatedAt, DateTime.UtcNow));

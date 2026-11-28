@@ -41,10 +41,18 @@ public class DriverRepository : IDriverRepository
 
     public async Task<bool> CreateDriverOffer(DriverOfferTable driverOfferTable,OutBoxMessageTable message)
     {
-        _appdbcontext.DriverOffers.Add(driverOfferTable);
-        _appdbcontext.OutBoxMessages.Add(message);
+        await using var transaction = await _appdbcontext.Database.BeginTransactionAsync();
 
-        return await _appdbcontext.SaveChangesAsync() > 0;
+        _appdbcontext.DriverOffers.Add(driverOfferTable);
+        await _appdbcontext.SaveChangesAsync();
+
+        // Use the generated offer ID while keeping both inserts in one transaction.
+        message.OfferId = driverOfferTable.Id;
+        _appdbcontext.OutBoxMessages.Add(message);
+        await _appdbcontext.SaveChangesAsync();
+
+        await transaction.CommitAsync();
+        return true;
     }
 
     public async Task<DriverOfferTable?> GetAssignedDriverOffer(int offerId, int driverId, int orderId)
