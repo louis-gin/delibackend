@@ -1,3 +1,7 @@
+using Amazon;
+using Amazon.Runtime;
+using Amazon.SimpleNotificationService;
+using Amazon.SQS;
 using delibackend.Configurations;
 using delibackend.model;
 using delibackend.model.DB;
@@ -27,9 +31,31 @@ builder.Services.AddHttpClient<ILocationCoordinatorService,LocationCoordinatorSe
     client.BaseAddress = new Uri(settings.Url);
 });
 
+builder.Services.AddSingleton<IAmazonSimpleNotificationService>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var accessKey = config["AWSConfig:deliveryOrderQueue:accessKey"];
+    var secretKey = config["AWSConfig:deliveryOrderQueue:secretAccessKey"];
+
+    var credentials = new BasicAWSCredentials(accessKey, secretKey);
+    return new AmazonSimpleNotificationServiceClient(credentials, RegionEndpoint.APSoutheast1);
+});
+
+builder.Services.AddSingleton<IAmazonSQS>(sp =>
+{
+    var config = sp.GetRequiredService<IConfiguration>();
+    var accessKey = config["AWSConfig:deliveryOrderQueue:accessKey"];
+    var secretKey = config["AWSConfig:deliveryOrderQueue:secretAccessKey"];
+
+    var credentials = new BasicAWSCredentials(accessKey, secretKey);
+
+    return new AmazonSQSClient(credentials,RegionEndpoint.APSoutheast1);
+});
+
 builder.Services.AddScoped<IDeliveryService,DeliveryService>();
 builder.Services.AddScoped<IDeliveryRepository,DeliveryRepository>();
 builder.Services.AddScoped<IDriverRepository,DriverRepository>();
+builder.Services.AddScoped<IExternalService,ExternalService>();
 
 
 builder.Services.AddDbContext<AppDBContext>(options => 

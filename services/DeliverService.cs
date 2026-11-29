@@ -12,13 +12,15 @@ public class DeliveryService : IDeliveryService
     private readonly IDeliveryRepository _deliveryRepository;
     private readonly IDriverRepository _driverRepository;
     private readonly IHubContext<NotificationHub> _notificationHub;
+    private readonly IExternalService _externalservice;
 
     public DeliveryService(IDeliveryRepository deliveryRepository,IDriverRepository driverRepository,
-    IHubContext<NotificationHub> hubContext)
+    IHubContext<NotificationHub> hubContext,IExternalService externalService)
     {
         _deliveryRepository = deliveryRepository;
         _driverRepository = driverRepository;
         _notificationHub = hubContext;
+        _externalservice = externalService;
     }
 
     public async Task<Response?> AcceptDeliveryOrderOffer(DriverOffer driverOffer)
@@ -268,8 +270,8 @@ public class DeliveryService : IDeliveryService
             if (delivery.DriverId != driverId)
                 return new Response { IsSuccess = false, Message = "Delivery is not assigned to this driver." };
 
-            // if (delivery.OrderStatus != DeliveryStatus.InTransit)
-            //     return new Response { IsSuccess = false, Message = "Only in-transit deliveries can be marked as delivered." };
+            if (delivery.OrderStatus != DeliveryStatus.InTransit)
+                return new Response { IsSuccess = false, Message = "Only in-transit deliveries can be marked as delivered." };
 
             var delivered = await _deliveryRepository.MarkDeliveryDelivered(delivery.Id, driverId);
             return new Response
@@ -496,8 +498,11 @@ public class DeliveryService : IDeliveryService
         {
             var createdOrder = await _deliveryRepository.CreateDeliveryOrder(delivery);
 
-            if(createdOrder != null)
+            if(createdOrder != null && createdOrder.OrderStatus == DeliveryStatus.PlacedOrder)
             {
+
+                await _externalservice.CreateEvent(DeliveryStatus.PlacedOrder,createdOrder.OrderId ?? "");
+                
                 response = new Response
                 {
                     OrderId = createdOrder.OrderId,Message ="Placed Order success!!",IsSuccess=true

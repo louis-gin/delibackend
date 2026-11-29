@@ -136,4 +136,9 @@ public class DriverRepository : IDriverRepository
         )
         ).FirstOrDefaultAsync();
     }
+
+    public Task<DriverTable?> GetExpiredDriverOffer(int deliveryId)
+    {
+        return null;
+    }
 }
