@@ -460,7 +460,25 @@ public class DeliveryService : IDeliveryService
 
         cancellationToken.ThrowIfCancellationRequested();
         if (await _driverRepository.CreateDriverOffer(driverOffer, message))
+        {
+            try
+            {
+                await _externalservice.CreateDriverOfferNotification(orderId, driver.DriverId,
+                    driverOffer.Id, cancellationToken);
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                // The committed outbox record remains pending for the notification worker's fallback poll.
+                Console.WriteLine($"Driver offer {driverOffer.Id} SNS notification publish failed; " +
+                    $"the pending outbox will be processed on a fallback poll. {ex.Message}");
+            }
+
             return DispatchStatus.WaitingOffer;
+        }
 
         data = await _deliveryRepository.GetDelivery(orderId);
         return data?.OrderStatus == DeliveryStatus.SearchingDriver && !data.DriverId.HasValue
@@ -493,6 +511,7 @@ public class DeliveryService : IDeliveryService
         catch(Exception e)
         {
             Console.WriteLine($"Notify Driver Offer got exception :: {e.Message}");
+            throw;
         }
     }
 

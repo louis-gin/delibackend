@@ -64,7 +64,7 @@ builder.Services.AddDbContext<AppDBContext>(options =>
 
 // builder.Services.AddScoped<ILocationCoordinatorService, LocationCoordinatorService>();
 builder.Services.AddHostedService<DeliverySearchWorker>();
-builder.Services.AddHostedService<DeliveryMatchingWorker>();
+// builder.Services.AddHostedService<DeliveryMatchingWorker>();
 builder.Services.AddHostedService<DriverNotificationOfferWorker>();
 builder.Services.AddHostedService<DeliveryOfferExpirationWorker>();
 

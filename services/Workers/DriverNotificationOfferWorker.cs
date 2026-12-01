@@ -1,30 +1,78 @@
+using Amazon.SQS;
+using Amazon.SQS.Model;
+
 namespace delibackend.services.Workers;
 
 public class DriverNotificationOfferWorker : BackgroundService
 {
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IConfiguration _configuration;
+    private readonly IAmazonSQS _sqs;
+    private readonly ILogger<DriverNotificationOfferWorker> _logger;
 
-    public DriverNotificationOfferWorker(IServiceScopeFactory serviceScopeFactory,IConfiguration configuration)
+    public DriverNotificationOfferWorker(IServiceScopeFactory serviceScopeFactory, IConfiguration configuration,
+        IAmazonSQS sqs, ILogger<DriverNotificationOfferWorker> logger)
     {
         _scopeFactory = serviceScopeFactory;
         _configuration = configuration;
+        _sqs = sqs;
+        _logger = logger;
     }
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        int intervalTime = _configuration.GetValue("BackGroundWorkers:DriverNotificationOfferWorkerTimerInSec",60);
-        
-        using var timer = new PeriodicTimer(
-            TimeSpan.FromSeconds(intervalTime)
-        );
+        var queueUrl = _configuration["AWSConfig:deliveryOrderQueue:notificationQueueUrl"];
+        if (string.IsNullOrWhiteSpace(queueUrl))
+            throw new InvalidOperationException("Driver notification queue URL is missing.");
 
-        while(await timer.WaitForNextTickAsync(stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
         {
-            using var scope = _scopeFactory.CreateScope();
+            try
+            {
+                var response = await _sqs.ReceiveMessageAsync(new ReceiveMessageRequest
+                {
+                    QueueUrl = queueUrl,
+                    MaxNumberOfMessages = 1,
+                    WaitTimeSeconds = 20,
+                    VisibilityTimeout = 120
+                }, stoppingToken);
 
-            var service = scope.ServiceProvider.GetRequiredService<IDeliveryService>();
+            _logger.LogInformation("notification sqs queue receive message!!!");
+                using var scope = _scopeFactory.CreateScope();
+                var service = scope.ServiceProvider.GetRequiredService<IDeliveryService>();
 
-            await service.NotifyDriverOffer(stoppingToken);
+                // Queue events wake the outbox dispatcher; the database owns the payloads.
+                // Also drain after empty polls in case matching completed after its queue event.
+                await service.NotifyDriverOffer(stoppingToken);
+
+                if (response.Messages != null)
+                {
+                    foreach (var message in response.Messages)
+                    {
+                        _logger.LogInformation($"sqs message : {message.Body}!!!");
+                        await _sqs.DeleteMessageAsync(new DeleteMessageRequest
+                        {
+                            QueueUrl = queueUrl,
+                            ReceiptHandle = message.ReceiptHandle
+                        }, stoppingToken);
+                    }
+                }
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Driver notification failed; unacknowledged messages remain available for redelivery.");
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+            }
         }
     }
 }

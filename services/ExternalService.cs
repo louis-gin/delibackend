@@ -21,28 +21,46 @@ IAmazonSimpleNotificationService awsSnsClient,IAmazonSQS amazonSQS) : IExternalS
         try
         {
         
-        var request = new PublishRequest()
-        {
-          TopicArn = _configuration.GetValue("AWSConfig:deliveryOrderQueue:snsTopicArn",""),
-          Message = jsonMessageBody,
-          MessageAttributes = new Dictionary<string, MessageAttributeValue>
-            {
-                ["eventType"] = new MessageAttributeValue
-                {
-                    DataType = "String",
-                    // Convert the enum to its string name (e.g., "OrderPaid")
-                    StringValue = deliveryStatus.ToString()
-                }
-            }  
-        };
-
-        await _awsSnsClient.PublishAsync(request);
+        await PublishEvent(deliveryStatus.ToString(), jsonMessageBody, CancellationToken.None);
         }
         catch(Exception ex)
         {
             Console.WriteLine($"AWS SNS topic publish fial :: {ex.Message}");
         }
         
+    }
+
+    public async Task CreateDriverOfferNotification(string orderId, int driverId, int offerId,
+        CancellationToken cancellationToken)
+    {
+        await PublishEvent(DeliveryStatus.Assigned.ToString(), JsonSerializer.Serialize(new
+            {
+                // eventType = "DeliveryOfferCreated",
+                orderId,
+                driverId,
+                offerId
+            }), cancellationToken);
+    }
+
+    private async Task PublishEvent(string eventType, string jsonMessageBody, CancellationToken cancellationToken)
+    {
+        var topicArn = _configuration["AWSConfig:deliveryOrderQueue:snsTopicArn"];
+        if (string.IsNullOrWhiteSpace(topicArn))
+            throw new InvalidOperationException("Delivery SNS topic ARN is missing.");
+
+        await _awsSnsClient.PublishAsync(new PublishRequest
+        {
+            TopicArn = topicArn,
+            Message = jsonMessageBody,
+            MessageAttributes = new Dictionary<string, MessageAttributeValue>
+            {
+                ["eventType"] = new MessageAttributeValue
+                {
+                    DataType = "String",
+                    StringValue = eventType
+                }
+            }
+        }, cancellationToken);
     }
 
     public async Task<DeliverySearchMessage?> ReceiveEvent(CancellationToken cancellationToken)
