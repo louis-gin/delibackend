@@ -81,6 +81,9 @@ namespace delibackend.Migrations
                     b.Property<string>("PickupPhoneNumber")
                         .HasColumnType("text");
 
+                    b.Property<DateTime?>("SearchDeadlineAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -149,6 +152,9 @@ namespace delibackend.Migrations
                     b.Property<double?>("Longitude")
                         .HasColumnType("double precision");
 
+                    b.Property<bool>("OnlineStatus")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("UserId")
                         .HasColumnType("integer");
 
@@ -164,13 +170,109 @@ namespace delibackend.Migrations
                         {
                             DriverId = 1,
                             IsAvailable = true,
+                            Latitude = 16.889725295637138,
+                            Longitude = 96.197430791010405,
+                            OnlineStatus = false,
                             UserId = 1
                         },
                         new
                         {
                             DriverId = 2,
                             IsAvailable = true,
+                            Latitude = 16.889025295637136,
+                            Longitude = 96.190130791010404,
+                            OnlineStatus = true,
                             UserId = 2
+                        },
+                        new
+                        {
+                            DriverId = 3,
+                            IsAvailable = true,
+                            Latitude = 16.89124,
+                            Longitude = 96.195120000000003,
+                            OnlineStatus = true,
+                            UserId = 3
+                        },
+                        new
+                        {
+                            DriverId = 4,
+                            IsAvailable = true,
+                            Latitude = 16.88785,
+                            Longitude = 96.199309999999997,
+                            OnlineStatus = true,
+                            UserId = 4
+                        },
+                        new
+                        {
+                            DriverId = 5,
+                            IsAvailable = true,
+                            Latitude = 16.893409999999999,
+                            Longitude = 96.192480000000003,
+                            OnlineStatus = false,
+                            UserId = 5
+                        },
+                        new
+                        {
+                            DriverId = 6,
+                            IsAvailable = true,
+                            Latitude = 16.885619999999999,
+                            Longitude = 96.194749999999999,
+                            OnlineStatus = false,
+                            UserId = 6
+                        },
+                        new
+                        {
+                            DriverId = 7,
+                            IsAvailable = true,
+                            Latitude = 16.890889999999999,
+                            Longitude = 96.201639999999998,
+                            OnlineStatus = true,
+                            UserId = 7
+                        },
+                        new
+                        {
+                            DriverId = 8,
+                            IsAvailable = true,
+                            Latitude = 16.886410000000001,
+                            Longitude = 96.188919999999996,
+                            OnlineStatus = true,
+                            UserId = 8
+                        },
+                        new
+                        {
+                            DriverId = 9,
+                            IsAvailable = true,
+                            Latitude = 16.895119999999999,
+                            Longitude = 96.198229999999995,
+                            OnlineStatus = false,
+                            UserId = 9
+                        },
+                        new
+                        {
+                            DriverId = 10,
+                            IsAvailable = true,
+                            Latitude = 16.883939999999999,
+                            Longitude = 96.196809999999999,
+                            OnlineStatus = false,
+                            UserId = 10
+                        },
+                        new
+                        {
+                            DriverId = 11,
+                            IsAvailable = true,
+                            Latitude = 16.892150000000001,
+                            Longitude = 96.187539999999998,
+                            OnlineStatus = true,
+                            UserId = 11
+                        },
+                        new
+                        {
+                            DriverId = 12,
+                            IsAvailable = true,
+                            Latitude = 16.888110000000001,
+                            Longitude = 96.203890000000001,
+                            OnlineStatus = true,
+                            UserId = 12
                         });
                 });
 
@@ -249,6 +351,76 @@ namespace delibackend.Migrations
                             Email = "lkj@gamil.com",
                             PhoneNumber = "123123",
                             UserName = "Paing Aung"
+                        },
+                        new
+                        {
+                            UserId = 3,
+                            Email = "kyawkyaw@gmail.com",
+                            PhoneNumber = "09451234503",
+                            UserName = "Kyaw Kyaw"
+                        },
+                        new
+                        {
+                            UserId = 4,
+                            Email = "thiha@gmail.com",
+                            PhoneNumber = "09451234504",
+                            UserName = "Thiha Zaw"
+                        },
+                        new
+                        {
+                            UserId = 5,
+                            Email = "minkhant@gmail.com",
+                            PhoneNumber = "09451234505",
+                            UserName = "Min Khant"
+                        },
+                        new
+                        {
+                            UserId = 6,
+                            Email = "zawlin@gmail.com",
+                            PhoneNumber = "09451234506",
+                            UserName = "Zaw Lin"
+                        },
+                        new
+                        {
+                            UserId = 7,
+                            Email = "htetlin@gmail.com",
+                            PhoneNumber = "09451234507",
+                            UserName = "Htet Lin"
+                        },
+                        new
+                        {
+                            UserId = 8,
+                            Email = "yehtut@gmail.com",
+                            PhoneNumber = "09451234508",
+                            UserName = "Ye Htut"
+                        },
+                        new
+                        {
+                            UserId = 9,
+                            Email = "myoko@gmail.com",
+                            PhoneNumber = "09451234509",
+                            UserName = "Myo Ko"
+                        },
+                        new
+                        {
+                            UserId = 10,
+                            Email = "nainglin@gmail.com",
+                            PhoneNumber = "09451234510",
+                            UserName = "Naing Lin"
+                        },
+                        new
+                        {
+                            UserId = 11,
+                            Email = "aungmyo@gmail.com",
+                            PhoneNumber = "09451234511",
+                            UserName = "Aung Myo"
+                        },
+                        new
+                        {
+                            UserId = 12,
+                            Email = "kaungset@gmail.com",
+                            PhoneNumber = "09451234512",
+                            UserName = "Kaung Set"
                         });
                 });
 

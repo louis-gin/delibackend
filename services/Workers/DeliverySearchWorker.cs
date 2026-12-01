@@ -35,16 +35,18 @@ public class DeliverySearchWorker : BackgroundService
                 if (delivery != null &&
                     await repository.CheckDeliveryOfferExist(delivery.Id, stoppingToken) != true)
                 {
-                    if (delivery.OrderStatus == DeliveryStatus.PlacedOrder)
-                        await repository.StartDeliverySearch(message.OrderId, stoppingToken);
-
                     if (delivery.OrderStatus == DeliveryStatus.PlacedOrder ||
                         delivery.OrderStatus == DeliveryStatus.SearchingDriver)
                     {
-                        var service = scope.ServiceProvider.GetRequiredService<IDeliveryService>();
-                        var status = await service.MatchDriverAsync(message.OrderId, stoppingToken);
-                        if (status == DispatchStatus.NoDriverFound)
-                            await external.RetryDeliverySearch(message.OrderId, stoppingToken);
+                        await repository.StartDeliverySearch(message.OrderId, stoppingToken);
+                        if (!await repository.ExpireDeliverySearch(message.OrderId, stoppingToken))
+                        {
+                            var service = scope.ServiceProvider.GetRequiredService<IDeliveryService>();
+                            var status = await service.MatchDriverAsync(message.OrderId, stoppingToken);
+                            if (status == DispatchStatus.NoDriverFound &&
+                                !await repository.ExpireDeliverySearch(message.OrderId, stoppingToken))
+                                await external.RetryDeliverySearch(message.OrderId, stoppingToken);
+                        }
                     }
                 }
 

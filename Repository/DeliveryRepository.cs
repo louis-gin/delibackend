@@ -7,9 +7,14 @@ namespace delibackend.Repository;
 public class DeliveryRepository : IDeliveryRepository
 {
     private readonly AppDBContext _appDbContext;
-    public DeliveryRepository(AppDBContext appDBContext)
+    private readonly TimeSpan _searchTimeout;
+    public DeliveryRepository(AppDBContext appDBContext, IConfiguration configuration)
     {
         _appDbContext = appDBContext;
+        var timeoutSeconds = configuration.GetValue("BackGroundWorkers:DeliverySearchTimeoutInSec", 300);
+        if (timeoutSeconds <= 0)
+            throw new ArgumentOutOfRangeException(nameof(timeoutSeconds), "Delivery search timeout must be positive.");
+        _searchTimeout = TimeSpan.FromSeconds(timeoutSeconds);
     }
 
     public async Task<bool?> CheckDeliveryOfferExist(int orderId,CancellationToken cancellationToken)
@@ -86,11 +91,41 @@ public class DeliveryRepository : IDeliveryRepository
 
     public async Task StartDeliverySearch(string orderId, CancellationToken cancellationToken)
     {
+        var now = DateTime.UtcNow;
+        var deadline = now.Add(_searchTimeout);
         await _appDbContext.Delvieries
-            .Where(d => d.OrderId == orderId && d.OrderStatus == DeliveryStatus.PlacedOrder && d.DriverId == null)
+            .Where(d => d.OrderId == orderId && d.DriverId == null &&
+                (d.OrderStatus == DeliveryStatus.PlacedOrder ||
+                    (d.OrderStatus == DeliveryStatus.SearchingDriver && d.SearchDeadlineAt == null)))
             .ExecuteUpdateAsync(update => update
                 .SetProperty(d => d.OrderStatus, DeliveryStatus.SearchingDriver)
-                .SetProperty(d => d.UpdatedAt, DateTime.UtcNow), cancellationToken);
+                .SetProperty(d => d.SearchDeadlineAt, d => d.SearchDeadlineAt ?? deadline)
+                .SetProperty(d => d.UpdatedAt, now), cancellationToken);
+    }
+
+    public async Task<bool> ExpireDeliverySearch(string orderId, CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        var updated = await _appDbContext.Delvieries
+            .Where(d => d.OrderId == orderId && d.OrderStatus == DeliveryStatus.SearchingDriver &&
+                d.DriverId == null && d.SearchDeadlineAt <= now &&
+                !d.DriverOffers.Any(o => o.OfferStatus == OfferStatus.Pending && o.ExpireAt > now))
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.OrderStatus, DeliveryStatus.NoDriverFound)
+                .SetProperty(d => d.UpdatedAt, now), cancellationToken);
+        return updated == 1;
+    }
+
+    public Task<List<DeliveryTable>> GetDeliveriesNeedingOfferRetry(CancellationToken cancellationToken)
+    {
+        var now = DateTime.UtcNow;
+        // Query deliveries so several failed offers produce only one retry per sweep.
+        return _appDbContext.Delvieries.AsNoTracking()
+            .Where(d => d.OrderStatus == DeliveryStatus.SearchingDriver && d.DriverId == null &&
+                d.DriverOffers.Any(o => o.OfferStatus == OfferStatus.Expired ||
+                    o.OfferStatus == OfferStatus.Rejected) &&
+                !d.DriverOffers.Any(o => o.OfferStatus == OfferStatus.Pending && o.ExpireAt > now))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<bool> MarkDeliveryDelivered(int deliveryId, int driverId)

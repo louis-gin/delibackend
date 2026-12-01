@@ -46,7 +46,8 @@ public class DriverRepository : IDriverRepository
         // Serialize matching for this delivery, including duplicate SQS messages.
         var searching = await _appdbcontext.Delvieries
             .Where(d => d.Id == driverOfferTable.DeliveryId &&
-                d.OrderStatus == DeliveryStatus.SearchingDriver && d.DriverId == null)
+                d.OrderStatus == DeliveryStatus.SearchingDriver && d.DriverId == null &&
+                d.SearchDeadlineAt > DateTime.UtcNow)
             .ExecuteUpdateAsync(update => update.SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
         if (searching != 1)
             return false;

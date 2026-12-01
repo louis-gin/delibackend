@@ -30,6 +30,7 @@ public class DeliveryTable
     public UserTable? Customer {get;set;}
     public DateTime? CreatedAt {get;set;}
     public DateTime? UpdatedAt {get;set;}
+    public DateTime? SearchDeadlineAt {get;set;}
     public ICollection<DriverOfferTable> DriverOffers {get;set;} = [];
 }
 

@@ -405,6 +405,10 @@ public class DeliveryService : IDeliveryService
         if (await _deliveryRepository.CheckDeliveryOfferExist(data.Id, cancellationToken) == true)
             return DispatchStatus.WaitingOffer;
 
+        await _deliveryRepository.StartDeliverySearch(orderId, cancellationToken);
+        if (await _deliveryRepository.ExpireDeliverySearch(orderId, cancellationToken))
+            return DispatchStatus.NotSearchingDriver;
+
         var driver = await _driverRepository.GetAvailableDriversToOffer(data.Id);
         if (driver == null)
             return DispatchStatus.NoDriverFound;
@@ -460,7 +464,9 @@ public class DeliveryService : IDeliveryService
 
         data = await _deliveryRepository.GetDelivery(orderId);
         return data?.OrderStatus == DeliveryStatus.SearchingDriver && !data.DriverId.HasValue
-            ? DispatchStatus.WaitingOffer
+            ? await _deliveryRepository.CheckDeliveryOfferExist(data.Id, cancellationToken) == true
+                ? DispatchStatus.WaitingOffer
+                : DispatchStatus.NoDriverFound
             : DispatchStatus.NotSearchingDriver;
     }
 
