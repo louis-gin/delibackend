@@ -41,5 +41,6 @@ public enum DeliveryStatus
     PickedUp,
     InTransit,
     Delivered,
-    Cancelled
+    Cancelled,
+    NoDriverFound
 }

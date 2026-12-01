@@ -16,6 +16,7 @@ public interface IDeliveryService
     Task UpdateDeliveryLocation(string delvieryId, string driverId, double latitude,double longitude,CancellationToken cancellationToken);
     Task StartPendingSearchesAsync(CancellationToken cancellationToken);
     Task MatchDriverAsync(CancellationToken cancellationToken);
+    Task<DispatchStatus> MatchDriverAsync(string orderId, CancellationToken cancellationToken);
     Task NotifyDriverOffer(CancellationToken cancellationToken);
     Task MarkExpireDeliveryOfferAsExpired(CancellationToken cancellationToken);
 }

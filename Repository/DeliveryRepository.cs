@@ -15,7 +15,8 @@ public class DeliveryRepository : IDeliveryRepository
     public async Task<bool?> CheckDeliveryOfferExist(int orderId,CancellationToken cancellationToken)
     {
         return await _appDbContext.DriverOffers
-                .AnyAsync(w => w.DeliveryId == orderId && w.OfferStatus == OfferStatus.Pending,cancellationToken);
+                .AnyAsync(w => w.DeliveryId == orderId && w.OfferStatus == OfferStatus.Pending
+                    && w.ExpireAt > DateTime.UtcNow, cancellationToken);
     }
 
     public async Task<DeliveryTable?> CreateDeliveryOrder(Delivery delivery)
@@ -76,11 +77,20 @@ public class DeliveryRepository : IDeliveryRepository
 
     public async Task<DeliveryTable?> GetDelivery(string orderId)
     {
-        DeliveryTable? delivery = await _appDbContext.Delvieries.FirstOrDefaultAsync(
+        DeliveryTable? delivery = await _appDbContext.Delvieries.AsNoTracking().FirstOrDefaultAsync(
             w => w.OrderId == orderId
         );
 
         return delivery;
+    }
+
+    public async Task StartDeliverySearch(string orderId, CancellationToken cancellationToken)
+    {
+        await _appDbContext.Delvieries
+            .Where(d => d.OrderId == orderId && d.OrderStatus == DeliveryStatus.PlacedOrder && d.DriverId == null)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.OrderStatus, DeliveryStatus.SearchingDriver)
+                .SetProperty(d => d.UpdatedAt, DateTime.UtcNow), cancellationToken);
     }
 
     public async Task<bool> MarkDeliveryDelivered(int deliveryId, int driverId)

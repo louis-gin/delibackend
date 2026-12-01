@@ -1,3 +1,4 @@
+using delibackend.model;
 using delibackend.model.DB;
 
 namespace delibackend.services;
@@ -5,5 +6,7 @@ namespace delibackend.services;
 public interface IExternalService
 {
     Task CreateEvent(DeliveryStatus deliveryStatus,string orderId);
-    Task ReceiveEvent();
+    Task<DeliverySearchMessage?> ReceiveEvent(CancellationToken cancellationToken);
+    Task RetryDeliverySearch(string orderId, CancellationToken cancellationToken);
+    Task DeleteEvent(string receiptHandle, CancellationToken cancellationToken);
 }

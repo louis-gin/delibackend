@@ -386,82 +386,82 @@ public class DeliveryService : IDeliveryService
 
     public async Task MatchDriverAsync(CancellationToken cancellationToken)
     {
-        try
+        var deliveries = await _deliveryRepository.GetDeliveriesWithStatus(DeliveryStatus.SearchingDriver);
+        foreach (var delivery in deliveries ?? [])
         {
-            var searchingDriverDeliveries = await _deliveryRepository.GetDeliveriesWithStatus(DeliveryStatus.SearchingDriver);
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!string.IsNullOrWhiteSpace(delivery.OrderId))
+                await MatchDriverAsync(delivery.OrderId, cancellationToken);
+        }
+    }
 
-            if(searchingDriverDeliveries == null || searchingDriverDeliveries.Count < 0) return;
+    public async Task<DispatchStatus> MatchDriverAsync(string orderId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var data = await _deliveryRepository.GetDelivery(orderId);
+        if (data == null || data.OrderStatus != DeliveryStatus.SearchingDriver || data.DriverId.HasValue)
+            return DispatchStatus.NotSearchingDriver;
 
-            foreach (DeliveryTable item in searchingDriverDeliveries)
-            {
-                if(item == null || item.OrderId ==null)continue;
-            DeliveryTable? data = await _deliveryRepository.GetDelivery(item.OrderId);
+        if (await _deliveryRepository.CheckDeliveryOfferExist(data.Id, cancellationToken) == true)
+            return DispatchStatus.WaitingOffer;
 
-            if(data == null || data.OrderStatus != DeliveryStatus.SearchingDriver) continue;
+        var driver = await _driverRepository.GetAvailableDriversToOffer(data.Id);
+        if (driver == null)
+            return DispatchStatus.NoDriverFound;
 
-            var isOfferExist = await _deliveryRepository.CheckDeliveryOfferExist(data.Id,cancellationToken);
+        var driverOffer = new DriverOfferTable
+        {
+            DriverId = driver.DriverId,
+            DeliveryId = data.Id,
+            ExpireAt = DateTime.UtcNow.AddMinutes(1),
+            OfferStatus = OfferStatus.Pending
+        };
 
-            if(isOfferExist ?? false) continue;
-
-            var isDeliverExit = await _driverRepository.GetAvailableDriversToOffer(data.Id);
-
-            if(isDeliverExit == null) continue;
-
-            var driverOffer = new DriverOfferTable
-            {
-                DriverId = isDeliverExit.DriverId,
-                DeliveryId = data.Id,
-                ExpireAt = DateTime.UtcNow.AddMinutes(1),
-                OfferStatus = OfferStatus.Pending
-            };
-
-            var message = new OutBoxMessageTable
-            {
-                DriverId = isDeliverExit.DriverId,
-                // OfferId = data.Id,
-                EventType = "DeliveryOfferCreated",
-                CreatedAt = DateTime.UtcNow,
-                Payload = JsonSerializer.Serialize(new Delivery
+        var message = new OutBoxMessageTable
+        {
+            DriverId = driver.DriverId,
+            EventType = "DeliveryOfferCreated",
+            CreatedAt = DateTime.UtcNow,
+            Payload = JsonSerializer.Serialize(new Delivery
+            (
+                orderId: data.OrderId,
+                status: data.OrderStatus,
+                package: new Package(
+                    packageDimension: new Dimension(
+                        length: data.Length,
+                        width: data.Width,
+                        height: data.Height
+                    ),
+                    packageType: data.PackageType,
+                    packageWeight: data.PackageWeight
+                ),
+                pickupLocation: new Location
                 (
-                    orderId: data.OrderId,
-                    status: data.OrderStatus,
-                    package: new Package(
-                        packageDimension: new Dimension(
-                            length: data.Length,
-                            width: data.Width,
-                            height: data.Height
-                        ),
-                        packageType: data.PackageType,
-                        packageWeight: data.PackageWeight
-                    ),
-                    pickupLocation: new Location
-                    (
-                        latitude: data.PickupLatitude,
-                        longitude: data.PickupLongitude,
-                        address: data.PickupAddress,
-                        phoneNumber: data.PickupPhoneNumber
-                    ),
-                    deliveryLocation: new Location
-                    (
-                        latitude: data.DestinationLatitude,
-                        longitude: data.DestinationLongitude,
-                        address: data.DestinationAddress,
-                        phoneNumber: data.DestinationPhoneNumber
-                    ),
-                    deliveryInstruction: data.deliveryInstruction
-                )
-                )
-            };
+                    latitude: data.PickupLatitude,
+                    longitude: data.PickupLongitude,
+                    address: data.PickupAddress,
+                    phoneNumber: data.PickupPhoneNumber
+                ),
+                deliveryLocation: new Location
+                (
+                    latitude: data.DestinationLatitude,
+                    longitude: data.DestinationLongitude,
+                    address: data.DestinationAddress,
+                    phoneNumber: data.DestinationPhoneNumber
+                ),
+                deliveryInstruction: data.deliveryInstruction
+            )
+            )
+        };
 
-            await _driverRepository.CreateDriverOffer(driverOffer,message);
-            }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (await _driverRepository.CreateDriverOffer(driverOffer, message))
+            return DispatchStatus.WaitingOffer;
 
-            
-        }
-        catch(Exception e)
-        {
-            
-        }
+        data = await _deliveryRepository.GetDelivery(orderId);
+        return data?.OrderStatus == DeliveryStatus.SearchingDriver && !data.DriverId.HasValue
+            ? DispatchStatus.WaitingOffer
+            : DispatchStatus.NotSearchingDriver;
     }
 
     public async Task NotifyDriverOffer(CancellationToken cancellationToken)
@@ -501,7 +501,7 @@ public class DeliveryService : IDeliveryService
             if(createdOrder != null && createdOrder.OrderStatus == DeliveryStatus.PlacedOrder)
             {
 
-                await _externalservice.CreateEvent(DeliveryStatus.PlacedOrder,createdOrder.OrderId ?? "");
+                await _externalservice.CreateEvent(DeliveryStatus.PlacedOrder, JsonSerializer.Serialize(new { orderId = createdOrder.OrderId }));
                 
                 response = new Response
                 {

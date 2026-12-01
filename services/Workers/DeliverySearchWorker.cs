@@ -1,3 +1,6 @@
+using delibackend.model;
+using delibackend.model.DB;
+using delibackend.Repository;
 using delibackend.services;
 
 namespace delibackend.Configurations;
@@ -7,39 +10,63 @@ public class DeliverySearchWorker : BackgroundService
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ILogger<DeliverySearchWorker> _logger;
 
-    public DeliverySearchWorker(IServiceScopeFactory scopeFactory,ILogger<DeliverySearchWorker> logger)
+    public DeliverySearchWorker(IServiceScopeFactory scopeFactory, ILogger<DeliverySearchWorker> logger)
     {
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        // int intervalTime = _configuration.GetValue("BackGroundWorkers:DeliverySearchWorkerTimerInSec",60);
+        _logger.LogInformation("Delivery search worker started.");
 
-        // using var timer = new PeriodicTimer(
-        //     TimeSpan.FromSeconds(intervalTime)
-        // );
-
-        // while(await timer.WaitForNextTickAsync(stoppingToken))
-
-        _logger.LogInformation("Delivery Searh Worker started.");
-
-        while(!stoppingToken.IsCancellationRequested)
+        while (!stoppingToken.IsCancellationRequested)
         {
-           try
+            try
             {
-                 using var scope =_scopeFactory.CreateScope();
+                using var scope = _scopeFactory.CreateScope();
+                var external = scope.ServiceProvider.GetRequiredService<IExternalService>();
+                var message = await external.ReceiveEvent(stoppingToken);
+                if (message == null)
+                    continue;
 
-            var service = scope.ServiceProvider.GetRequiredService<IExternalService>();
+                var repository = scope.ServiceProvider.GetRequiredService<IDeliveryRepository>();
+                var delivery = await repository.GetDelivery(message.OrderId);
+                if (delivery != null &&
+                    await repository.CheckDeliveryOfferExist(delivery.Id, stoppingToken) != true)
+                {
+                    if (delivery.OrderStatus == DeliveryStatus.PlacedOrder)
+                        await repository.StartDeliverySearch(message.OrderId, stoppingToken);
 
-            await service.ReceiveEvent();
+                    if (delivery.OrderStatus == DeliveryStatus.PlacedOrder ||
+                        delivery.OrderStatus == DeliveryStatus.SearchingDriver)
+                    {
+                        var service = scope.ServiceProvider.GetRequiredService<IDeliveryService>();
+                        var status = await service.MatchDriverAsync(message.OrderId, stoppingToken);
+                        if (status == DispatchStatus.NoDriverFound)
+                            await external.RetryDeliverySearch(message.OrderId, stoppingToken);
+                    }
+                }
+
+                // Acknowledge only after matching or scheduling a retry succeeds.
+                await external.DeleteEvent(message.ReceiptHandle, stoppingToken);
             }
-            catch(Exception ex)
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
-                _logger.LogError("Delivery search worker got Exception::{erroMessage}",ex.Message);
-                await Task.Delay(TimeSpan.FromSeconds(5),stoppingToken);
+                break;
             }
-
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Delivery search failed; the message remains available for redelivery.");
+                try
+                {
+                    await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    break;
+                }
+            }
         }
     }
 }

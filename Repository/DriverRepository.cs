@@ -43,6 +43,19 @@ public class DriverRepository : IDriverRepository
     {
         await using var transaction = await _appdbcontext.Database.BeginTransactionAsync();
 
+        // Serialize matching for this delivery, including duplicate SQS messages.
+        var searching = await _appdbcontext.Delvieries
+            .Where(d => d.Id == driverOfferTable.DeliveryId &&
+                d.OrderStatus == DeliveryStatus.SearchingDriver && d.DriverId == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
+        if (searching != 1)
+            return false;
+
+        if (await _appdbcontext.DriverOffers.AnyAsync(o =>
+            o.DeliveryId == driverOfferTable.DeliveryId && o.OfferStatus == OfferStatus.Pending &&
+            o.ExpireAt > DateTime.UtcNow))
+            return false;
+
         _appdbcontext.DriverOffers.Add(driverOfferTable);
         await _appdbcontext.SaveChangesAsync();
 
