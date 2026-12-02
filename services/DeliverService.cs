@@ -7,21 +7,14 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace delibackend.services;
 
-public class DeliveryService : IDeliveryService
+public class DeliveryService(IDeliveryRepository deliveryRepository, IDriverRepository driverRepository,
+IHubContext<NotificationHub> hubContext, IExternalService externalService, IConfiguration configuration) : IDeliveryService
 {
-    private readonly IDeliveryRepository _deliveryRepository;
-    private readonly IDriverRepository _driverRepository;
-    private readonly IHubContext<NotificationHub> _notificationHub;
-    private readonly IExternalService _externalservice;
-
-    public DeliveryService(IDeliveryRepository deliveryRepository,IDriverRepository driverRepository,
-    IHubContext<NotificationHub> hubContext,IExternalService externalService)
-    {
-        _deliveryRepository = deliveryRepository;
-        _driverRepository = driverRepository;
-        _notificationHub = hubContext;
-        _externalservice = externalService;
-    }
+    private readonly IDeliveryRepository _deliveryRepository = deliveryRepository;
+    private readonly IDriverRepository _driverRepository = driverRepository;
+    private readonly IHubContext<NotificationHub> _notificationHub = hubContext;
+    private readonly IExternalService _externalservice = externalService;
+    private readonly IConfiguration _configuration = configuration;
 
     public async Task<Response?> AcceptDeliveryOrderOffer(DriverOffer driverOffer)
     {
@@ -419,7 +412,7 @@ public class DeliveryService : IDeliveryService
         {
             DriverId = driver.DriverId,
             DeliveryId = data.Id,
-            ExpireAt = DateTime.UtcNow.AddMinutes(1),
+            ExpireAt = DateTime.UtcNow.AddSeconds(_configuration.GetValue<double>("AppConfig:DeliveryDriverOfferProcessExpireTimeInSec")),
             OfferStatus = OfferStatus.Pending
         };
 

@@ -20,7 +20,7 @@ public class DriverNotificationOfferWorker : BackgroundService
     }
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        var queueUrl = _configuration["AWSConfig:deliveryOrderQueue:notificationQueueUrl"];
+        var queueUrl = _configuration["AWSConfig:deliveryOrderQueue:notificationQueueConfig:Url"];
         if (string.IsNullOrWhiteSpace(queueUrl))
             throw new InvalidOperationException("Driver notification queue URL is missing.");
 
@@ -31,9 +31,9 @@ public class DriverNotificationOfferWorker : BackgroundService
                 var response = await _sqs.ReceiveMessageAsync(new ReceiveMessageRequest
                 {
                     QueueUrl = queueUrl,
-                    MaxNumberOfMessages = 1,
-                    WaitTimeSeconds = 20,
-                    VisibilityTimeout = 120
+                    MaxNumberOfMessages = _configuration.GetValue("AWSConfig:deliveryOrderQueue:notificationQueueConfig:NumberOfMessageToProcess",1),
+                    WaitTimeSeconds = _configuration.GetValue("AWSConfig:deliveryOrderQueue:notificationQueueConfig:QueuePollingTimeSecond",20),
+                    VisibilityTimeout = _configuration.GetValue("AWSConfig:deliveryOrderQueue:notificationQueueConfig:MessageVisibilityTimeOut",120)
                 }, stoppingToken);
 
             _logger.LogInformation("notification sqs queue receive message!!!");

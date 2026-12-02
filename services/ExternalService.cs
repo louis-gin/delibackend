@@ -68,9 +68,9 @@ IAmazonSimpleNotificationService awsSnsClient,IAmazonSQS amazonSQS) : IExternalS
         var response = await _awsSqsClient.ReceiveMessageAsync(new ReceiveMessageRequest
         {
             QueueUrl = QueueUrl,
-            MaxNumberOfMessages = 1,
-            WaitTimeSeconds = 20,
-            VisibilityTimeout = 120
+            MaxNumberOfMessages = _configuration.GetValue("AWSConfig:deliveryOrderQueue:PlacedOrderQueueConfig:NumberOfMessageToProcess",1),
+            WaitTimeSeconds = _configuration.GetValue("AWSConfig:deliveryOrderQueue:PlacedOrderQueueConfig:QueuePollingTimeSecond",20),
+            VisibilityTimeout = _configuration.GetValue("AWSConfig:deliveryOrderQueue:PlacedOrderQueueConfig:MessageVisibilityTimeOut",120)
         }, cancellationToken);
 
         var message = response.Messages?.FirstOrDefault();
@@ -100,7 +100,7 @@ IAmazonSimpleNotificationService awsSnsClient,IAmazonSQS amazonSQS) : IExternalS
         {
             QueueUrl = QueueUrl,
             MessageBody = JsonSerializer.Serialize(new { orderId }),
-            DelaySeconds = 30
+            DelaySeconds = _configuration.GetValue("AppConfig:DeliveryDriverOfferRetryNextProcessWaitTimeInSec",30)
         }, cancellationToken);
     }
 
@@ -113,6 +113,6 @@ IAmazonSimpleNotificationService awsSnsClient,IAmazonSQS amazonSQS) : IExternalS
         }, cancellationToken);
     }
 
-    private string QueueUrl => _configuration["AWSConfig:deliveryOrderQueue:queueUrl"]
+    private string QueueUrl => _configuration["AWSConfig:deliveryOrderQueue:PlacedOrderQueueConfig:Url"]
         ?? throw new InvalidOperationException("Delivery search queue URL is missing.");
 }

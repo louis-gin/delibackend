@@ -8,12 +8,16 @@ Accept: application/json
 
 ###
 
-GET {{delibackend_HostAddress}}/delivery/881db7d5f2
+
+### Get Delivery Order Info By Delivery OrderId
+GET {{delibackend_HostAddress}}/api/driver/delivery/order/{{deliveryId}}
 Accept: application/json
 
 ###
 
-POST {{delibackend_HostAddress}}/delivery
+
+### place order
+POST {{delibackend_HostAddress}}/api/delivery
 Content-Type: application/json
 Accept: application/json
 
@@ -45,12 +49,16 @@ Accept: application/json
 
 ###
 
-GET {{delibackend_HostAddress}}/delivery/2
+
+### Get Driver Assigned Delivery Orders
+GET {{delibackend_HostAddress}}/api/driver/delivery/{{driverId}}
 Accept: application/json
 
 ###
 
-POST  {{delibackend_HostAddress}}/offer/accept 
+
+### accept driver delivery offer
+POST  {{delibackend_HostAddress}}/api/driver/offer/accept 
 Content-Type: application/json
 Accept: application/json
 
@@ -63,7 +71,9 @@ Accept: application/json
 
 ###
 
-POST  {{delibackend_HostAddress}}/driver/offer/reject
+
+### reject driver delivery offer
+POST  {{delibackend_HostAddress}}/api/driver/offer/reject
 Content-Type: application/json
 Accept: application/json
 
@@ -76,12 +86,9 @@ Accept: application/json
 
 ###
 
+
+### change delivery status to In Transit
 POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/intranist?driverId={{driverId}}
-Content-Type: application/json
-Accept: application/json
-
-###
-
 Content-Type: application/json
 Accept: application/json
 

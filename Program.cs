@@ -143,34 +143,34 @@ app.MapPost("/calculate",async (Delivery request, ILocationCoordinatorService se
     return Results.Json(result);
 });
 
-app.MapPost("/delivery", async (Delivery request,IDeliveryService service) =>
+app.MapPost("/api/delivery", async (Delivery request,IDeliveryService service) =>
 {
   var result = await service.PlaceDeliveryOrder(request);
 
   return Results.Json(result);
 });
 
-app.MapPost("/driver/offer/accept",async (DriverOffer request,IDeliveryService service) =>
+app.MapPost("/api/driver/offer/accept",async (DriverOffer request,IDeliveryService service) =>
 {
     var result = await service.AcceptDeliveryOrderOffer(request);
 
     return Results.Json(result);
 });
 
-app.MapPost("/driver/offer/reject",async (DriverOffer request,IDeliveryService service) =>
+app.MapPost("/api/driver/offer/reject",async (DriverOffer request,IDeliveryService service) =>
 {
     var result = await service.AcceptDeliveryOrderOffer(request);
 
     return Results.Json(result);
 });
 
-app.MapGet("api/driver/delivery/order/{orderId}",async (string orderId,IDeliveryService service) =>
+app.MapGet("/api/driver/delivery/order/{orderId}",async (string orderId,IDeliveryService service) =>
 {
     var data = await service.GetDeliveryOrder(orderId);
     return Results.Json(data);
 });
 
-app.MapGet("api/driver/delivery/{driverId}",async(int driverId,IDeliveryService service) =>
+app.MapGet("/api/driver/delivery/{driverId}",async(int driverId,IDeliveryService service) =>
 {
   var data = await service.GetDeliveriesWithStatus(DeliveryStatus.Assigned,driverId);
    return Results.Json(data); 
