@@ -43,6 +43,18 @@ public class DriverRepository : IDriverRepository
     {
         await using var transaction = await _appdbcontext.Database.BeginTransactionAsync();
 
+        // Lock the driver first, matching the lock order used when accepting an offer.
+        // Keep availability unchanged until acceptance, but serialize competing searches.
+        var availableDriver = await EligibleDrivers(driverOfferTable.DriverId)
+            .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, true));
+        if (availableDriver != 1)
+            return false;
+
+        if (await _appdbcontext.DriverOffers.AnyAsync(o =>
+            o.DriverId == driverOfferTable.DriverId && o.OfferStatus == OfferStatus.Pending &&
+            o.ExpireAt > DateTime.UtcNow))
+            return false;
+
         // Serialize matching for this delivery, including duplicate SQS messages.
         var searching = await _appdbcontext.Delvieries
             .Where(d => d.Id == driverOfferTable.DeliveryId &&
@@ -131,6 +143,29 @@ public class DriverRepository : IDriverRepository
         return true;
     }
 
+    public async Task<bool> RejectDriverOffer(int offerId, int driverId, int deliveryId)
+    {
+        await using var transaction = await _appdbcontext.Database.BeginTransactionAsync();
+
+        // Lock the delivery so acceptance or matching cannot change it during rejection.
+        var searching = await _appdbcontext.Delvieries
+            .Where(d => d.Id == deliveryId && d.OrderStatus == DeliveryStatus.SearchingDriver &&
+                d.DriverId == null)
+            .ExecuteUpdateAsync(update => update.SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
+        if (searching != 1)
+            return false;
+
+        var rejected = await _appdbcontext.DriverOffers
+            .Where(o => o.Id == offerId && o.DriverId == driverId && o.DeliveryId == deliveryId &&
+                o.OfferStatus == OfferStatus.Pending && o.ExpireAt > DateTime.UtcNow)
+            .ExecuteUpdateAsync(update => update.SetProperty(o => o.OfferStatus, OfferStatus.Rejected));
+        if (rejected != 1)
+            return false;
+
+        await transaction.CommitAsync();
+        return true;
+    }
+
     public async Task MarkExpiredDriverOffers(DateTime expiresAtOrBefore, CancellationToken cancellationToken)
     {
         await _appdbcontext.DriverOffers
@@ -144,6 +179,13 @@ public class DriverRepository : IDriverRepository
     {
         return await _appdbcontext.Drivers.Where(d => 
         d.IsAvailable &&
+        !_appdbcontext.Delvieries.Any(delivery => delivery.DriverId == d.DriverId &&
+            (delivery.OrderStatus == DeliveryStatus.Assigned ||
+             delivery.OrderStatus == DeliveryStatus.PickedUp ||
+             delivery.OrderStatus == DeliveryStatus.InTransit)) &&
+        !_appdbcontext.DriverOffers.Any(o =>
+            o.DriverId == d.DriverId && o.OfferStatus == OfferStatus.Pending &&
+            o.ExpireAt > DateTime.UtcNow) &&
         !_appdbcontext.DriverOffers.Any(o =>
         o.DeliveryId == deliveryId &&
          o.DriverId == d.DriverId

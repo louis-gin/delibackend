@@ -13,5 +13,6 @@ public interface IDriverRepository
     Task<DriverOfferTable?> GetAssignedDriverOffer(int offerId, int driverId, int orderId);
     Task<bool> CheckDriverCanAcceptOffer(int driverId);
     Task<bool> AcceptDriverOffer(int offerId, int driverId, int deliveryId);
+    Task<bool> RejectDriverOffer(int offerId, int driverId, int deliveryId);
     Task MarkExpiredDriverOffers(DateTime expiresAtOrBefore, CancellationToken cancellationToken);
 }

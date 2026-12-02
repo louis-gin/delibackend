@@ -409,6 +409,8 @@ public class DeliveryService : IDeliveryService
         if (await _deliveryRepository.ExpireDeliverySearch(orderId, cancellationToken))
             return DispatchStatus.NotSearchingDriver;
 
+        // Only select available drivers without active deliveries or unexpired pending offers.
+        // CreateDriverOffer rechecks eligibility under a driver lock before saving.
         var driver = await _driverRepository.GetAvailableDriversToOffer(data.Id);
         if (driver == null)
             return DispatchStatus.NoDriverFound;
@@ -552,6 +554,54 @@ public class DeliveryService : IDeliveryService
         }
 
         return response;
+    }
+
+    public async Task<Response> RejectDeliveryOffer(DriverOffer driverOffer)
+    {
+        if (driverOffer == null || driverOffer.OfferId <= 0 || driverOffer.DriverId <= 0 ||
+            string.IsNullOrWhiteSpace(driverOffer.OrderId))
+            return new Response { IsSuccess = false, Message = "Invalid delivery offer." };
+
+        try
+        {
+            var delivery = await _deliveryRepository.GetDelivery(driverOffer.OrderId);
+            if (delivery == null || delivery.OrderStatus != DeliveryStatus.SearchingDriver ||
+                delivery.DriverId.HasValue)
+                return new Response { IsSuccess = false, Message = "Delivery is no longer searching for a driver." };
+
+            var offer = await _driverRepository.GetAssignedDriverOffer(
+                driverOffer.OfferId, driverOffer.DriverId, delivery.Id);
+            if (offer == null || offer.OfferStatus != OfferStatus.Pending ||
+                !offer.ExpireAt.HasValue || offer.ExpireAt.Value <= DateTime.UtcNow)
+                return new Response { IsSuccess = false, Message = "No active delivery offer found." };
+
+            if (!await _driverRepository.RejectDriverOffer(offer.Id, offer.DriverId, delivery.Id))
+                return new Response { IsSuccess = false, Message = "Offer can no longer be rejected." };
+        }
+        catch (Exception)
+        {
+            return new Response { IsSuccess = false, Message = "Unable to reject delivery offer. Please try again." };
+        }
+
+        try
+        {
+            // Keep the delivery searching and preserve its original search deadline.
+            await _externalservice.CreateEvent(DeliveryStatus.PlacedOrder,
+                JsonSerializer.Serialize(new { orderId = driverOffer.OrderId }));
+        }
+        catch (Exception ex)
+        {
+            // Rejection is already committed; the retry worker recovers rejected offers.
+            Console.WriteLine($"Delivery {driverOffer.OrderId} search event publish failed; " +
+                $"the retry worker will recover it. {ex.Message}");
+        }
+
+        return new Response
+        {
+            IsSuccess = true,
+            OrderId = driverOffer.OrderId,
+            Message = "Delivery offer rejected successfully."
+        };
     }
 
     public async Task StartPendingSearchesAsync(CancellationToken cancellationToken)

@@ -150,7 +150,14 @@ app.MapPost("/delivery", async (Delivery request,IDeliveryService service) =>
   return Results.Json(result);
 });
 
-app.MapPost("/offer/accept",async (DriverOffer request,IDeliveryService service) =>
+app.MapPost("/driver/offer/accept",async (DriverOffer request,IDeliveryService service) =>
+{
+    var result = await service.AcceptDeliveryOrderOffer(request);
+
+    return Results.Json(result);
+});
+
+app.MapPost("/driver/offer/reject",async (DriverOffer request,IDeliveryService service) =>
 {
     var result = await service.AcceptDeliveryOrderOffer(request);
 

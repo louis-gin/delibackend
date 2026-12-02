@@ -1,4 +1,4 @@
-@delibackend_HostAddress = http://192.168.100.34:5010
+@delibackend_HostAddress = http://192.168.89.154:5010
 @deliveryId = f2690f848d
 @driverId = 1
 
@@ -60,6 +60,19 @@ Accept: application/json
  "orderId" : "d216129d59",
  "offerStatus" : 1
 } 
+
+###
+
+POST  {{delibackend_HostAddress}}/driver/offer/reject
+Content-Type: application/json
+Accept: application/json
+
+{
+  "offerId" : 31,
+ "driverId" : 1,
+ "orderId" : "7d098e52f1",
+ "offerStatus" : 1
+}
 
 ###
 
