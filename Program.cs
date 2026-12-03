@@ -143,7 +143,7 @@ app.MapPost("/calculate",async (Delivery request, ILocationCoordinatorService se
     return Results.Json(result);
 });
 
-app.MapPost("/api/delivery", async (Delivery request,int customerId,IDeliveryService service) =>
+app.MapPost("/api/customer/delivery", async (Delivery request,int customerId,IDeliveryService service) =>
 {
      if(customerId > 0)
     {
@@ -216,7 +216,7 @@ app.MapPost("/api/driver/delivery/{deliveryId}/cancel",async(string deliveryId, 
     return Results.Json(result);
 });
 
-app.MapPost("/api/delivery/{deliveryId}/cancel", async (string deliveryId, int customerId, IDeliveryService service) =>
+app.MapPost("/api/customer/delivery/{deliveryId}/cancel", async (string deliveryId, int customerId, IDeliveryService service) =>
 {
     var result = await service.CancelDelivery(deliveryId,customerId);
 

@@ -20,7 +20,7 @@ Accept: application/json
 
 
 ### place order
-POST {{delibackend_HostAddress}}/api/delivery?customerId={{customerId}}
+POST {{delibackend_HostAddress}}/customer/api/delivery?customerId={{customerId}}
 Content-Type: application/json
 Accept: application/json
 
@@ -76,7 +76,6 @@ Accept: application/json
 
 
 ### picked up package
-
 POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/pickup?driverId={{driverId}}
 Content-Type: application/json
 Accept: application/json
@@ -107,8 +106,7 @@ Accept: application/json
 
 
 ### Cancel Delivery By User
-
-POST {{delibackend_HostAddress}}/api/delivery/{{deliveryId}}/cancel?customerId={{customerId}}
+POST {{delibackend_HostAddress}}/api/customer/delivery/{{deliveryId}}/cancel?customerId={{customerId}}
 Content-Type: application/json
 Accept: application/json
 
@@ -116,7 +114,6 @@ Accept: application/json
 
 
 ### Mark Returning Delivery as Cancel
-
 POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/cancel?driverId={{driverId}}
 Content-Type: application/json
 Accept: application/json
