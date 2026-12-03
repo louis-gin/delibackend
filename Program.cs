@@ -209,6 +209,13 @@ app.MapPost("/api/driver/delivery/{deliveryId}/delivered", async (string deliver
     return Results.Json(result);
 });
 
+app.MapPost("/api/driver/delivery/{deliveryId}/cancel",async(string deliveryId, int driverId, IDeliveryService service)=>
+{
+    var result = await service.MarkDeliveryCancel(deliveryId,driverId);
+
+    return Results.Json(result);
+});
+
 app.MapPost("/api/delivery/{deliveryId}/cancel", async (string deliveryId, int customerId, IDeliveryService service) =>
 {
     var result = await service.CancelDelivery(deliveryId,customerId);

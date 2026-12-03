@@ -113,3 +113,12 @@ Content-Type: application/json
 Accept: application/json
 
 ###
+
+
+### Mark Returning Delivery as Cancel
+
+POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/cancel?driverId={{driverId}}
+Content-Type: application/json
+Accept: application/json
+
+###

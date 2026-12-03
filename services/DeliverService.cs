@@ -323,6 +323,47 @@ IHubContext<NotificationHub> hubContext, IExternalService externalService, IConf
         }
     }
 
+    public async Task<Response?> MarkDeliveryCancel(string deliveryId, int driverId)
+    {
+        if (string.IsNullOrWhiteSpace(deliveryId) || driverId <= 0)
+            return new Response { IsSuccess = false, Message = "Invalid delivery or driver ID." };
+
+        try
+        {
+            var delivery = await _deliveryRepository.GetDelivery(deliveryId);
+            if (delivery == null)
+                return new Response { IsSuccess = false, Message = "Delivery not found." };
+
+            var driver = await _driverRepository.GetDriver(driverId);
+            if (driver == null)
+                return new Response { IsSuccess = false, Message = "Driver not found." };
+
+            if (delivery.DriverId != driverId)
+                return new Response { IsSuccess = false, Message = "Delivery is not assigned to this driver." };
+
+            if (delivery.OrderStatus != DeliveryStatus.Returning)
+                return new Response { IsSuccess = false, Message = "Only returning deliveries can be marked as cancelled." };
+
+            var cancelled = await _deliveryRepository.MarkDeliveryCancel(delivery.Id, driverId);
+            return new Response
+            {
+                IsSuccess = cancelled,
+                OrderId = cancelled ? delivery.OrderId : null,
+                Message = cancelled
+                    ? "Delivery cancelled successfully."
+                    : "Delivery can no longer be marked as cancelled."
+            };
+        }
+        catch (Exception)
+        {
+            return new Response
+            {
+                IsSuccess = false,
+                Message = "Unable to mark delivery as cancelled. Please try again."
+            };
+        }
+    }
+
     public async Task<Response?> MarkDeliveryInTrasit(string delvieryId, int driverId)
     {
         if (string.IsNullOrWhiteSpace(delvieryId) || driverId <= 0)

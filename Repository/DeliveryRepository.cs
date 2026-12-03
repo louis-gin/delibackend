@@ -145,11 +145,11 @@ public class DeliveryRepository : IDeliveryRepository
         // if the delivery changed after the service read it.
         if (delivery.DriverId.HasValue)
         {
-            var updatedDriver = await _appDbContext.Drivers
-                .Where(d => d.DriverId == delivery.DriverId.Value)
-                .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, !returning));
-            if (updatedDriver != 1)
-                return false;
+            // var updatedDriver = await _appDbContext.Drivers
+            //     .Where(d => d.DriverId == delivery.DriverId.Value)
+            //     .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, !returning));
+            // if (updatedDriver != 1)
+            //     return false;
         }
 
         var updated = await _appDbContext.Delvieries
@@ -213,6 +213,31 @@ public class DeliveryRepository : IDeliveryRepository
                 .SetProperty(d => d.OrderStatus, DeliveryStatus.Delivered)
                 .SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
         if (delivered != 1)
+            return false;
+
+        await transaction.CommitAsync();
+        return true;
+    }
+
+    public async Task<bool> MarkDeliveryCancel(int deliveryId, int driverId)
+    {
+        await using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+        // Match offer acceptance's driver-before-delivery lock order. Availability
+        // rolls back if the delivery is no longer returning or assigned to this driver.
+        var updatedDriver = await _appDbContext.Drivers
+            .Where(d => d.DriverId == driverId)
+            .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, true));
+        if (updatedDriver != 1)
+            return false;
+
+        var cancelled = await _appDbContext.Delvieries
+            .Where(d => d.Id == deliveryId && d.DriverId == driverId &&
+                d.OrderStatus == DeliveryStatus.Returning)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.OrderStatus, DeliveryStatus.Cancelled)
+                .SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
+        if (cancelled != 1)
             return false;
 
         await transaction.CommitAsync();
