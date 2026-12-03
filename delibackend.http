@@ -1,6 +1,9 @@
-@delibackend_HostAddress = http://192.168.89.154:5010
-@deliveryId = f2690f848d
-@driverId = 1
+@delibackend_HostAddress = http://192.168.100.34:5010
+@deliveryId = 7a4a5c919f
+@customerId = 1
+@driverId = 9
+
+@offerId = 41
 
 ### Mark an in-transit delivery as delivered
 POST {{delibackend_HostAddress}}/api/driver/deliveries/{{deliveryId}}/delivered?driverId={{driverId}}
@@ -17,7 +20,7 @@ Accept: application/json
 
 
 ### place order
-POST {{delibackend_HostAddress}}/api/delivery
+POST {{delibackend_HostAddress}}/api/delivery?customerId={{customerId}}
 Content-Type: application/json
 Accept: application/json
 
@@ -63,14 +66,22 @@ Content-Type: application/json
 Accept: application/json
 
 {
- "offerId" : 2,
- "driverId" : 2,
- "orderId" : "d216129d59",
+ "offerId" : {{offerId}},
+ "driverId" : {{driverId}},
+ "orderId" : "{{deliveryId}}",
  "offerStatus" : 1
 } 
 
 ###
 
+
+### picked up package
+
+POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/pickup?driverId={{driverId}}
+Content-Type: application/json
+Accept: application/json
+
+###
 
 ### reject driver delivery offer
 POST  {{delibackend_HostAddress}}/api/driver/offer/reject
@@ -88,7 +99,16 @@ Accept: application/json
 
 
 ### change delivery status to In Transit
-POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/intranist?driverId={{driverId}}
+POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/intransit?driverId={{driverId}}
+Content-Type: application/json
+Accept: application/json
+
+###
+
+
+### Cancel Delivery By User
+
+POST {{delibackend_HostAddress}}/api/delivery/{{deliveryId}}/cancel?customerId={{customerId}}
 Content-Type: application/json
 Accept: application/json
 

@@ -127,6 +127,43 @@ IHubContext<NotificationHub> hubContext, IExternalService externalService, IConf
         return false;
     }
 
+    public async Task<Response> CancelDelivery(string deliveryId,int parsedCustomerId)
+    {
+        if (string.IsNullOrWhiteSpace(deliveryId) ||
+            // !int.TryParse(customerId, out var parsedCustomerId) || 
+            parsedCustomerId <= 0)
+            return new Response { IsSuccess = false, Message = "Invalid delivery or customer ID." };
+
+        try
+        {
+            var delivery = await _deliveryRepository.GetDelivery(deliveryId);
+            if (delivery == null)
+                return new Response { IsSuccess = false, Message = "Delivery not found." };
+
+            if (delivery.CustomerUserId != parsedCustomerId)
+                return new Response { IsSuccess = false, Message = "Delivery does not belong to this customer." };
+
+            if (delivery.OrderStatus is not (DeliveryStatus.PlacedOrder or DeliveryStatus.SearchingDriver or
+                DeliveryStatus.Assigned or DeliveryStatus.PickedUp or DeliveryStatus.InTransit))
+                return new Response { IsSuccess = false, Message = "Delivery is no longer cancellable." };
+
+            var returning = delivery.OrderStatus is DeliveryStatus.PickedUp or DeliveryStatus.InTransit;
+            var cancelled = await _deliveryRepository.CancelDelivery(delivery, parsedCustomerId);
+            return new Response
+            {
+                IsSuccess = cancelled,
+                OrderId = cancelled ? delivery.OrderId : null,
+                Message = !cancelled
+                    ? "Delivery changed and could not be cancelled. Please try again."
+                    : returning ? "Delivery marked as returning." : "Delivery cancelled successfully."
+            };
+        }
+        catch (Exception)
+        {
+            return new Response { IsSuccess = false, Message = "Unable to cancel delivery. Please try again." };
+        }
+    }
+
     public async Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus,int driverId)
     {
         Response? response;
@@ -605,19 +642,10 @@ IHubContext<NotificationHub> hubContext, IExternalService externalService, IConf
         {
             var item = result.First();
 
-            if(item != null)
+            if(!string.IsNullOrWhiteSpace(item?.OrderId))
             {
-                Delivery delivery = new
-                (
-                    orderId: item.OrderId,
-                    deliveryInstruction: null,
-                    pickupLocation: null,
-                    deliveryLocation: null,
-                    status: DeliveryStatus.SearchingDriver,
-                    package: null
-                );
-
-                var editResult = await _deliveryRepository.EditDeliveryOrder(delivery);
+                // Recheck status in the update so a concurrent cancellation stays cancelled.
+                await _deliveryRepository.StartDeliverySearch(item.OrderId, cancellationToken);
             }
         }
     }

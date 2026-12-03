@@ -143,8 +143,20 @@ app.MapPost("/calculate",async (Delivery request, ILocationCoordinatorService se
     return Results.Json(result);
 });
 
-app.MapPost("/api/delivery", async (Delivery request,IDeliveryService service) =>
+app.MapPost("/api/delivery", async (Delivery request,int customerId,IDeliveryService service) =>
 {
+     if(customerId > 0)
+    {
+        request = new Delivery(
+orderId: request.orderId,
+deliveryInstruction: request.deliveryInstruction,
+pickupLocation: request.pickupLocation,
+deliveryLocation: request.deliveryLocation,
+status: request.status,
+package: request.package,
+customerUserId: customerId
+        );
+    }
   var result = await service.PlaceDeliveryOrder(request);
 
   return Results.Json(result);
@@ -176,9 +188,9 @@ app.MapGet("/api/driver/delivery/{driverId}",async(int driverId,IDeliveryService
    return Results.Json(data); 
 });
 
-app.MapGet("/api/driver/deliveries/{deliveryId}/pickup", async(string deliveryId,IDeliveryService service) => {
+app.MapPost("/api/driver/delivery/{deliveryId}/pickup", async(string deliveryId,int driverId,IDeliveryService service) => {
     
-    var result = await service.MarkDeliveryPickup(deliveryId: deliveryId,1);
+    var result = await service.MarkDeliveryPickup(deliveryId: deliveryId,driverId);
 
     return Results.Json(result);
 });
@@ -193,6 +205,13 @@ app.MapPost("/api/driver/delivery/{deliveryId}/intransit",async (string delivery
 app.MapPost("/api/driver/delivery/{deliveryId}/delivered", async (string deliveryId, int driverId, IDeliveryService service) =>
 {
     var result = await service.MarkDelieryDelivered(deliveryId, driverId);
+
+    return Results.Json(result);
+});
+
+app.MapPost("/api/delivery/{deliveryId}/cancel", async (string deliveryId, int customerId, IDeliveryService service) =>
+{
+    var result = await service.CancelDelivery(deliveryId,customerId);
 
     return Results.Json(result);
 });

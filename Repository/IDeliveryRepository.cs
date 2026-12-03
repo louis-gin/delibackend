@@ -14,6 +14,7 @@ public interface IDeliveryRepository
     Task<bool> MarkDeliveryPickup(int deliveryId, int driverId);
     Task<bool> MarkDeliveryInTransit(int deliveryId, int driverId);
     Task<bool> MarkDeliveryDelivered(int deliveryId, int driverId);
+    Task<bool> CancelDelivery(DeliveryTable delivery, int customerId);
     Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus,int driverId);
     Task<List<DeliveryTable>?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus);
     Task<bool?> CheckDeliveryOfferExist(int orderId,CancellationToken cancellationToken);

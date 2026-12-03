@@ -102,7 +102,8 @@ public class DriverRepository : IDriverRepository
             !_appdbcontext.Delvieries.Any(delivery => delivery.DriverId == driverId &&
                 (delivery.OrderStatus == DeliveryStatus.Assigned ||
                  delivery.OrderStatus == DeliveryStatus.PickedUp ||
-                 delivery.OrderStatus == DeliveryStatus.InTransit)));
+                 delivery.OrderStatus == DeliveryStatus.InTransit ||
+                 delivery.OrderStatus == DeliveryStatus.Returning)));
     }
 
     public async Task<bool> AcceptDriverOffer(int offerId, int driverId, int deliveryId)
@@ -182,7 +183,8 @@ public class DriverRepository : IDriverRepository
         !_appdbcontext.Delvieries.Any(delivery => delivery.DriverId == d.DriverId &&
             (delivery.OrderStatus == DeliveryStatus.Assigned ||
              delivery.OrderStatus == DeliveryStatus.PickedUp ||
-             delivery.OrderStatus == DeliveryStatus.InTransit)) &&
+             delivery.OrderStatus == DeliveryStatus.InTransit ||
+             delivery.OrderStatus == DeliveryStatus.Returning)) &&
         !_appdbcontext.DriverOffers.Any(o =>
             o.DriverId == d.DriverId && o.OfferStatus == OfferStatus.Pending &&
             o.ExpireAt > DateTime.UtcNow) &&

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using delibackend.model;
 using delibackend.model.DB;
 using Microsoft.EntityFrameworkCore;
@@ -128,6 +129,71 @@ public class DeliveryRepository : IDeliveryRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<bool> CancelDelivery(DeliveryTable delivery, int customerId)
+    {
+        if (delivery.CustomerUserId != customerId ||
+            delivery.OrderStatus is not (DeliveryStatus.PlacedOrder or DeliveryStatus.SearchingDriver or
+                DeliveryStatus.Assigned or DeliveryStatus.PickedUp or DeliveryStatus.InTransit))
+            return false;
+
+        var returning = delivery.OrderStatus is DeliveryStatus.PickedUp or DeliveryStatus.InTransit;
+        var status = returning ? DeliveryStatus.Returning : DeliveryStatus.Cancelled;
+        var now = DateTime.UtcNow;
+        await using var transaction = await _appDbContext.Database.BeginTransactionAsync();
+
+        // Match acceptance's driver-before-delivery lock order. Roll back availability
+        // if the delivery changed after the service read it.
+        if (delivery.DriverId.HasValue)
+        {
+            var updatedDriver = await _appDbContext.Drivers
+                .Where(d => d.DriverId == delivery.DriverId.Value)
+                .ExecuteUpdateAsync(update => update.SetProperty(d => d.IsAvailable, !returning));
+            if (updatedDriver != 1)
+                return false;
+        }
+
+        var updated = await _appDbContext.Delvieries
+            .Where(d => d.Id == delivery.Id && d.CustomerUserId == customerId &&
+                d.OrderStatus == delivery.OrderStatus && d.DriverId == delivery.DriverId)
+            .ExecuteUpdateAsync(update => update
+                .SetProperty(d => d.OrderStatus, status)
+                .SetProperty(d => d.DriverId, returning ? delivery.DriverId : (int?)null)
+                .SetProperty(d => d.UpdatedAt, now));
+        if (updated != 1)
+            return false;
+
+        await _appDbContext.DriverOffers
+            .Where(o => o.DeliveryId == delivery.Id && o.OfferStatus == OfferStatus.Pending)
+            .ExecuteUpdateAsync(update => update.SetProperty(o => o.OfferStatus, OfferStatus.Cancelled));
+
+        // Do not send queued offers for a delivery that has been cancelled.
+        await _appDbContext.OutBoxMessages
+            .Where(m => m.Status == OutBoxStatus.Pending && m.EventType == "DeliveryOfferCreated" &&
+                _appDbContext.DriverOffers.Any(o => o.Id == m.OfferId && o.DeliveryId == delivery.Id))
+            .ExecuteUpdateAsync(update => update.SetProperty(m => m.Status, OutBoxStatus.Skipped));
+
+        if (delivery.DriverId.HasValue)
+        {
+            var offerId = await _appDbContext.DriverOffers
+                .Where(o => o.DeliveryId == delivery.Id && o.DriverId == delivery.DriverId &&
+                    o.OfferStatus == OfferStatus.Accepted)
+                .Select(o => o.Id).FirstOrDefaultAsync();
+            var eventType = returning ? "DeliveryReturning" : "DeliveryCancelled";
+            _appDbContext.OutBoxMessages.Add(new OutBoxMessageTable
+            {
+                DriverId = delivery.DriverId.Value,
+                OfferId = offerId,
+                EventType = eventType,
+                CreatedAt = now,
+                Payload = JsonSerializer.Serialize(new { orderId = delivery.OrderId, status, eventType })
+            });
+            await _appDbContext.SaveChangesAsync();
+        }
+
+        await transaction.CommitAsync();
+        return true;
+    }
+
     public async Task<bool> MarkDeliveryDelivered(int deliveryId, int driverId)
     {
         await using var transaction = await _appDbContext.Database.BeginTransactionAsync();
@@ -141,10 +207,8 @@ public class DeliveryRepository : IDeliveryRepository
             return false;
 
         var delivered = await _appDbContext.Delvieries
-            .Where(d => d.Id == deliveryId && d.DriverId == driverId 
-            // &&
-            //     d.OrderStatus == DeliveryStatus.InTransit
-                )
+            .Where(d => d.Id == deliveryId && d.DriverId == driverId &&
+                d.OrderStatus == DeliveryStatus.InTransit)
             .ExecuteUpdateAsync(update => update
                 .SetProperty(d => d.OrderStatus, DeliveryStatus.Delivered)
                 .SetProperty(d => d.UpdatedAt, DateTime.UtcNow));
