@@ -104,27 +104,32 @@ IHubContext<NotificationHub> hubContext, IExternalService externalService, IConf
 
     }
 
-    public async Task<bool?> AllowToTrackDelivery(string userId, string deliveryId)
+    public async Task<bool?> AllowToJoinDeliveryGroup(string? customerId, string? driverId, string deliveryId)
     {
-        if (!int.TryParse(userId, out var parsedUserId) || parsedUserId <= 0 ||
-            string.IsNullOrWhiteSpace(deliveryId))
+        if (string.IsNullOrWhiteSpace(deliveryId) ||
+            (customerId is null) == (driverId is null) ||
+            !int.TryParse(customerId ?? driverId, out var participantId) || participantId <= 0)
             return false;
 
         var delivery = await _deliveryRepository.GetDelivery(deliveryId);
-        if (delivery == null)
+        if (delivery == null || delivery.OrderStatus is not
+            (DeliveryStatus.Assigned or DeliveryStatus.PickedUp or DeliveryStatus.InTransit))
             return false;
 
-        if (delivery.CustomerUserId == parsedUserId)
-            return true;
+        if (customerId is not null)
+            return delivery.CustomerUserId == participantId;
 
-        if (delivery.DriverId.HasValue)
-        {
-            var driver = await _driverRepository.GetDriver(delivery.DriverId.Value);
-            if (driver != null && driver.UserId == parsedUserId)
-                return true;
-        }
+        if (delivery.DriverId != participantId)
+            return false;
 
-        return false;
+        var driver = await _driverRepository.GetDriver(participantId);
+        return driver != null;
+    }
+
+    public Task<bool?> AllowToTrackDelivery(string? driverId, string deliveryId)
+    {
+        // Tracking and group membership require the same participant and delivery checks.
+        return AllowToJoinDeliveryGroup(null, driverId, deliveryId);
     }
 
     public async Task<Response> CancelDelivery(string deliveryId,int parsedCustomerId)

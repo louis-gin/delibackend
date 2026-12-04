@@ -17,24 +17,45 @@ public class LocationHub : Hub
 
     public async Task JoinDeliveryGroup(string deliveryId)
     {
-        // var userId = GetUserId();
-        var userId = Context.UserIdentifier ?? "";
+        string? customerId = Context.GetHttpContext()?.Request.Query["customerId"];
+        string? driverId = Context.GetHttpContext()?.Request.Query["driverId"];
         // if (await _deliveryService.AllowToTrackDelivery(userId.ToString(), deliveryId) != true)
             // throw new HubException("You are not allowed to track this delivery.");
-
+        if(await _deliveryService.AllowToJoinDeliveryGroup(customerId,driverId,deliveryId) ?? false)
+        {
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(deliveryId), Context.ConnectionAborted);
+            
+        }
+        else
+        {
+            throw new HubException("You are not allowed to track this delivery."); 
+        }
     }
 
     public async Task UpdateLocation(string deliveryId, double latitude, double longitude)
     {
-        var driver = Context.UserIdentifier ?? "";
+        string? driverId = Context.GetHttpContext()?.Request.Query["driverId"];
         // if (driver == null)
         //     throw new HubException("Only drivers can update delivery locations.");
 
         try
         {
+            if(string.IsNullOrEmpty(driverId) || string.IsNullOrWhiteSpace(driverId) || !(await _deliveryService.AllowToTrackDelivery(driverId,deliveryId) ?? false))
+            {
+                throw new HubException("You are not allowed to update Tracking location."); 
+            }else
+            {
             await _deliveryService.UpdateDeliveryLocation(
-                deliveryId, driver, latitude, longitude, Context.ConnectionAborted);
+                deliveryId, driverId, latitude, longitude, Context.ConnectionAborted);
+
+                 await Clients.Group(GroupName(deliveryId)).SendAsync("DeliveryLocationUpdated", new
+                {
+                    deliveryId,
+                    driverId,
+                    latitude,
+                    longitude
+                }, Context.ConnectionAborted);
+            }
         }
         catch (ArgumentException)
         {
@@ -44,14 +65,11 @@ public class LocationHub : Hub
         {
             throw new HubException("Location updates require an assigned or in-transit delivery assigned to you.");
         }
-
-        await Clients.Group(GroupName(deliveryId)).SendAsync("DeliveryLocationUpdated", new
+        catch (Exception ex)
         {
-            deliveryId,
-            driverId = driver,
-            latitude,
-            longitude
-        }, Context.ConnectionAborted);
+            throw new HubException(ex.Message);
+        }
+
     }
 
     private int GetUserId()
