@@ -132,6 +132,22 @@ IHubContext<NotificationHub> hubContext, IExternalService externalService, IConf
         return AllowToJoinDeliveryGroup(null, driverId, deliveryId);
     }
 
+    public async Task<(int DriverId, double Latitude, double Longitude)?> GetLatestDeliveryLocation(string deliveryId)
+    {
+        var delivery = await _deliveryRepository.GetDelivery(deliveryId);
+        if (delivery?.DriverId is not int driverId || delivery.OrderStatus is not
+            (DeliveryStatus.Assigned or DeliveryStatus.PickedUp or DeliveryStatus.InTransit))
+            return null;
+
+        var driver = await _driverRepository.GetDriver(driverId);
+        if (driver?.Latitude is not double latitude || driver.Longitude is not double longitude ||
+            !double.IsFinite(latitude) || latitude < -90 || latitude > 90 ||
+            !double.IsFinite(longitude) || longitude < -180 || longitude > 180)
+            return null;
+
+        return (driverId, latitude, longitude);
+    }
+
     public async Task<Response> CancelDelivery(string deliveryId,int parsedCustomerId)
     {
         if (string.IsNullOrWhiteSpace(deliveryId) ||

@@ -4,16 +4,9 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace delibackend.services.Hubs;
 
-public class LocationHub : Hub
+public class LocationHub(IDeliveryService deliveryService) : Hub
 {
-    private readonly IDeliveryService _deliveryService;
-    // private readonly IDriverRepository _driverRepository;
-
-    public LocationHub(IDeliveryService deliveryService, IDriverRepository driverRepository)
-    {
-        _deliveryService = deliveryService;
-        // _driverRepository = driverRepository;
-    }
+    private readonly IDeliveryService _deliveryService = deliveryService;
 
     public async Task JoinDeliveryGroup(string deliveryId)
     {
@@ -23,7 +16,23 @@ public class LocationHub : Hub
             // throw new HubException("You are not allowed to track this delivery.");
         if(await _deliveryService.AllowToJoinDeliveryGroup(customerId,driverId,deliveryId) ?? false)
         {
-        await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(deliveryId), Context.ConnectionAborted);
+
+            await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(deliveryId), Context.ConnectionAborted);
+
+            if (!string.IsNullOrWhiteSpace(customerId))
+            {
+                var location = await _deliveryService.GetLatestDeliveryLocation(deliveryId);
+                if (location is { } latestLocation)
+                {
+                    await Clients.Group(GroupName(deliveryId)).SendAsync("DeliveryLocationUpdated", new
+                    {
+                        deliveryId,
+                        driverId = latestLocation.DriverId.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                        latitude = latestLocation.Latitude,
+                        longitude = latestLocation.Longitude
+                    }, Context.ConnectionAborted);
+                }
+            }
             
         }
         else

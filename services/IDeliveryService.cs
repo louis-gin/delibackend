@@ -17,6 +17,7 @@ public interface IDeliveryService
     Task<Response?> MarkDeliveryCancel(string deliveryId, int driverId);
     Task<bool?> AllowToJoinDeliveryGroup(string? customerId, string? driverId, string deliveryId);
     Task<bool?> AllowToTrackDelivery(string? driverId, string deliveryId);
+    Task<(int DriverId, double Latitude, double Longitude)?> GetLatestDeliveryLocation(string deliveryId);
     Task UpdateDeliveryLocation(string delvieryId, string driverId, double latitude,double longitude,CancellationToken cancellationToken);
     Task StartPendingSearchesAsync(CancellationToken cancellationToken);
     Task MatchDriverAsync(CancellationToken cancellationToken);
