@@ -1,7 +1,7 @@
 @delibackend_HostAddress = http://192.168.100.34:5010
 @deliveryId = dd09b01703
 @customerId = 1
-@driverId = 11
+@driverId = 9
 
 @offerId = 43
 
@@ -116,6 +116,13 @@ Accept: application/json
 ### Mark Returning Delivery as Cancel
 POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/cancel?driverId={{driverId}}
 Content-Type: application/json
+Accept: application/json
+
+###
+
+
+### Get Driver Delivery Order History
+GET {{delibackend_HostAddress}}/api/driver/delivery?driverId={{driverId}}
 Accept: application/json
 
 ###

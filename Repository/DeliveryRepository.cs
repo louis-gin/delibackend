@@ -280,6 +280,18 @@ public class DeliveryRepository : IDeliveryRepository
         return true;
     }
 
+    public Task<List<DeliveryTable>> GetDriverDeliveryHistory(int driverId)
+    {
+        return _appDbContext.Delvieries
+            .AsNoTracking()
+            .Where(delivery => delivery.DriverId == driverId &&
+                (delivery.OrderStatus == DeliveryStatus.Delivered ||
+                 delivery.OrderStatus == DeliveryStatus.Cancelled))
+            .OrderByDescending(delivery => delivery.UpdatedAt ?? delivery.CreatedAt)
+            .ThenByDescending(delivery => delivery.Id)
+            .ToListAsync();
+    }
+
     public async Task<List<DeliveryTable>?> GetDeliveryWithStatus(DeliveryStatus deliveryStatus,int driverId)
     {
         List<DeliveryTable>? deliveries = await _appDbContext.Delvieries.Where(w => 

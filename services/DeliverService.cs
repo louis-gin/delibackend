@@ -743,4 +743,48 @@ IHubContext<NotificationHub> hubContext, IExternalService externalService, IConf
             return;
         }
     }
+
+    public async Task<Response?> GetDriverDeliveryHistory(int driverId)
+    {
+        if ( driverId <= 0)
+            return new Response { IsSuccess = false, Message = "A valid driver ID is required." };
+
+        try
+        {
+            var deliveries = await _deliveryRepository.GetDriverDeliveryHistory(driverId);
+
+            return new Response
+            {
+                IsSuccess = true,
+                Message = "Delivery history retrieved successfully.",
+                Deliveries = [.. deliveries.Select(delivery => new Delivery(
+                    orderId: delivery.OrderId,
+                    status: delivery.OrderStatus,
+                    pickupLocation: new Location(
+                        delivery.PickupLatitude,
+                        delivery.PickupLongitude,
+                        delivery.PickupAddress,
+                        delivery.PickupPhoneNumber),
+                    deliveryLocation: new Location(
+                        delivery.DestinationLatitude,
+                        delivery.DestinationLongitude,
+                        delivery.DestinationAddress,
+                        delivery.DestinationPhoneNumber),
+                    deliveryInstruction: delivery.deliveryInstruction,
+                    package: new Package(
+                        delivery.PackageType,
+                        delivery.PackageWeight,
+                        new Dimension(delivery.Length, delivery.Width, delivery.Height))
+                ))]
+            };
+        }
+        catch (Exception)
+        {
+            return new Response
+            {
+                IsSuccess = false,
+                Message = "Unable to retrieve delivery history. Please try again."
+            };
+        }
+    }
 }
