@@ -188,6 +188,12 @@ app.MapGet("/api/driver/delivery/order/{orderId}",async (string orderId,IDeliver
 //    return Results.Json(data); 
 // });
 
+app.MapGet("/api/driver/delivery/active",async(int driverId,IDeliveryService service) =>
+{
+  var data = await service.GetDriverActiveDelivery(driverId);
+   return Results.Json(data); 
+});
+
 app.MapGet("/api/driver/delivery/history/{deliveryId}",async(string deliveryId,int driverId,IDeliveryService service) =>
 {
   var data = await service.GetDriverDeliveryHistoryById(deliveryId,driverId);

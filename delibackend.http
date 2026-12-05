@@ -1,7 +1,7 @@
 @delibackend_HostAddress = http://192.168.100.34:5010
 @deliveryId = dd09b01703
 @customerId = 1
-@driverId = 9
+@driverId = 8
 
 @offerId = 43
 
@@ -100,6 +100,12 @@ Accept: application/json
 ### change delivery status to In Transit
 POST {{delibackend_HostAddress}}/api/driver/delivery/{{deliveryId}}/intransit?driverId={{driverId}}
 Content-Type: application/json
+Accept: application/json
+
+###
+
+### Get Active Driver Delivery
+GET {{delibackend_HostAddress}}/api/driver/delivery/active?driverId={{driverId}}
 Accept: application/json
 
 ###

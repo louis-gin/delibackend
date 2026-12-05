@@ -11,6 +11,7 @@ public interface IDeliveryService
     Task<Response> RejectDeliveryOffer(DriverOffer driverOffer);
     Task<Response> CancelDelivery(string deliveryId,int customerId);
     Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus,int driverId);
+    Task<Response?> GetDriverActiveDelivery(int driverId);
     Task<Response?> GetDriverDeliveryHistory(int driverId);
     Task<Response?> GetDriverDeliveryHistoryById(string deliveryId, int driverId);
     Task<Response?> MarkDeliveryPickup(string deliveryId, int driverId);
