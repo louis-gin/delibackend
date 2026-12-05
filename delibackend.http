@@ -122,7 +122,13 @@ Accept: application/json
 
 
 ### Get Driver Delivery Order History
-GET {{delibackend_HostAddress}}/api/driver/delivery?driverId={{driverId}}
+GET {{delibackend_HostAddress}}/api/driver/delivery/history?driverId={{driverId}}
+Accept: application/json
+
+###
+
+### Get Driver Delivery Order History By Delivery Id
+GET {{delibackend_HostAddress}}/api/driver/delivery/history/{{deliveryId}}?driverId={{driverId}}
 Accept: application/json
 
 ###

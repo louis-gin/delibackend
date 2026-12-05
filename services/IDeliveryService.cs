@@ -12,6 +12,7 @@ public interface IDeliveryService
     Task<Response> CancelDelivery(string deliveryId,int customerId);
     Task<Response?> GetDeliveriesWithStatus(DeliveryStatus deliveryStatus,int driverId);
     Task<Response?> GetDriverDeliveryHistory(int driverId);
+    Task<Response?> GetDriverDeliveryHistoryById(string deliveryId, int driverId);
     Task<Response?> MarkDeliveryPickup(string deliveryId, int driverId);
     Task<Response?> MarkDeliveryInTrasit(string delvieryId, int driverId);
     Task<Response?> MarkDelieryDelivered(string deliveryId, int driverId);

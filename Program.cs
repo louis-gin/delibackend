@@ -182,13 +182,19 @@ app.MapGet("/api/driver/delivery/order/{orderId}",async (string orderId,IDeliver
     return Results.Json(data);
 });
 
-app.MapGet("/api/driver/delivery/{driverId}",async(int driverId,IDeliveryService service) =>
+// app.MapGet("/api/driver/delivery/{driverId}",async(int driverId,IDeliveryService service) =>
+// {
+//   var data = await service.GetDeliveriesWithStatus(DeliveryStatus.Assigned,driverId);
+//    return Results.Json(data); 
+// });
+
+app.MapGet("/api/driver/delivery/history/{deliveryId}",async(string deliveryId,int driverId,IDeliveryService service) =>
 {
-  var data = await service.GetDeliveriesWithStatus(DeliveryStatus.Assigned,driverId);
+  var data = await service.GetDriverDeliveryHistoryById(deliveryId,driverId);
    return Results.Json(data); 
 });
 
-app.MapGet("/api/driver/delivery",async(int driverId,IDeliveryService service) =>
+app.MapGet("/api/driver/delivery/history",async(int driverId,IDeliveryService service) =>
 {
   var data = await service.GetDriverDeliveryHistory(driverId);
    return Results.Json(data); 

@@ -787,4 +787,51 @@ IHubContext<NotificationHub> hubContext, IExternalService externalService, IConf
             };
         }
     }
+
+    public async Task<Response?> GetDriverDeliveryHistoryById(string deliveryId, int driverId)
+    {
+        if (string.IsNullOrWhiteSpace(deliveryId) || driverId <= 0)
+            return new Response { IsSuccess = false, Message = "A valid delivery ID and driver ID are required." };
+
+        try
+        {
+            var delivery = await _deliveryRepository.GetDelivery(deliveryId);
+            if (delivery == null || delivery.DriverId != driverId ||
+                delivery.OrderStatus is not (DeliveryStatus.Cancelled or DeliveryStatus.Delivered))
+                return new Response { IsSuccess = false, Message = "Delivery history not found." };
+
+            return new Response
+            {
+                IsSuccess = true,
+                OrderId = delivery.OrderId,
+                Message = "Delivery history retrieved successfully.",
+                Delivery = new Delivery(
+                    orderId: delivery.OrderId,
+                    status: delivery.OrderStatus,
+                    pickupLocation: new Location(
+                        delivery.PickupLatitude,
+                        delivery.PickupLongitude,
+                        delivery.PickupAddress ?? string.Empty,
+                        delivery.PickupPhoneNumber ?? string.Empty),
+                    deliveryLocation: new Location(
+                        delivery.DestinationLatitude,
+                        delivery.DestinationLongitude,
+                        delivery.DestinationAddress ?? string.Empty,
+                        delivery.DestinationPhoneNumber ?? string.Empty),
+                    deliveryInstruction: delivery.deliveryInstruction,
+                    package: new Package(
+                        delivery.PackageType,
+                        delivery.PackageWeight,
+                        new Dimension(delivery.Length, delivery.Width, delivery.Height)))
+            };
+        }
+        catch (Exception)
+        {
+            return new Response
+            {
+                IsSuccess = false,
+                Message = "Unable to retrieve delivery history. Please try again."
+            };
+        }
+    }
 }
